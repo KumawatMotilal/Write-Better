@@ -542,8 +542,16 @@ async function startPlayer(cloud) {
   login.hidden = true;
   document.querySelector("main").hidden = false;
   document.querySelector("header").hidden = false;
+  document.body.classList.remove("starting");
   go(3);
   activate("tones", 0);
+  const requestedMode = ["#grammar", "#spelling", "#sentences"].indexOf(
+    location.hash,
+  );
+  if (requestedMode >= 0) {
+    history.replaceState(null, "", location.pathname + location.search);
+    start(requestedMode);
+  }
   updateAI();
 }
 let adminPage = 0;
@@ -1621,8 +1629,9 @@ function showHome() {
     lvl = 1 + Math.floor(g.xp / 100);
   $("home").hidden = false;
   $("round").hidden = true;
-  $("welcome").textContent =
-    (g.tries ? "Welcome back, " : "Ready, ") + g.name + "?";
+  $("welcome").textContent = g.tries
+    ? "Welcome back, " + g.name + "!"
+    : "Free English games for beginners";
   $("rank").textContent =
     "Level " +
     lvl +
@@ -1634,8 +1643,9 @@ function showHome() {
       "Story builder",
       "English explorer",
     ][Math.min(4, lvl - 1)];
-  $("mission").textContent =
-    today >= g.goal
+  $("mission").textContent = !g.tries
+    ? "Practise grammar, spelling and word order in five questions at a time."
+    : today >= g.goal
       ? "Daily goal complete! Try a new game."
       : "Get " + (g.goal - today) + " more right to reach today’s goal.";
   $("play").textContent = g.round

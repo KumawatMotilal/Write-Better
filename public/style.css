@@ -901,3 +901,113 @@ th {
 #authMessage {
   margin-top: 8px;
 }
+
+.starting header button,
+.starting .access,
+.starting #play,
+.starting #home #resume + .row {
+  visibility: hidden;
+}
+.starting #meters {
+  min-height: 100px;
+}
+#mission {
+  max-width: 49%;
+}
+.mode,
+.guide .logo,
+.guide .primary {
+  text-decoration: none;
+}
+.mode,
+.guide .logo {
+  color: inherit;
+}
+.related {
+  display: flex;
+  gap: 14px 26px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.related a,
+summary {
+  font-weight: 600;
+  color: var(--teal);
+  text-underline-offset: 4px;
+}
+.study p,
+.guide p {
+  margin-top: 10px;
+  max-width: 74ch;
+}
+summary {
+  cursor: pointer;
+  padding: 12px 0 3px;
+}
+details[open] {
+  padding-bottom: 12px;
+}
+.guide main {
+  max-width: 780px;
+  margin: 0 auto 48px;
+}
+.guide .primary {
+  display: inline-block;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.guideIntro {
+  margin: 38px 0 24px;
+}
+.guideIntro .eyebrow {
+  color: var(--teal);
+}
+.guideIntro h1 {
+  margin: 12px 0 18px;
+  font-size: clamp(36px, 5vw, 54px);
+}
+.guideIntro p {
+  font-size: 19px;
+}
+.example {
+  margin: 22px 0 32px;
+  background: #e8f5ed;
+}
+.exercises {
+  margin: 0 0 28px;
+  padding-left: 26px;
+}
+.exercises li {
+  padding: 22px 0 22px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.exercises li::marker {
+  color: var(--teal);
+  font-weight: bold;
+}
+.exercises h3 {
+  font-size: 20px;
+}
+.continue .primary {
+  margin-top: 18px;
+}
+@media (max-width: 520px) {
+  #mission {
+    max-width: none;
+  }
+  .guide header {
+    gap: 16px;
+  }
+  .guide .logo {
+    width: auto;
+  }
+  .guide .primary {
+    font-size: 14px;
+    padding: 12px;
+  }
+  .guide .related {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

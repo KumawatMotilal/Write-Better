@@ -3,12 +3,64 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Write Better · English Quest</title>
+    <title>Free English Games & Writing Practice | Write Better</title>
+    <meta
+      name="description"
+      content="Play free English grammar, spelling and word order games. Practise with short lessons, check your writing and learn from mistakes. No sign-up needed to play."
+    />
+    <link rel="canonical" href="https://writebetter-nu.vercel.app/" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta name="theme-color" content="#123f3a" />
+    <meta property="og:site_name" content="Write Better" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Free English Games & Writing Practice | Write Better"
+    />
+    <meta
+      property="og:description"
+      content="Play free English grammar, spelling and word order games. Practise with short lessons, check your writing and learn from mistakes. No sign-up needed to play."
+    />
+    <meta property="og:url" content="https://writebetter-nu.vercel.app/" />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "Write Better",
+            "alternateName": "English Quest",
+            "url": "https://writebetter-nu.vercel.app/",
+            "inLanguage": "en"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Write Better English Quest",
+            "url": "https://writebetter-nu.vercel.app/",
+            "description": "Play free English grammar, spelling and word order games. Practise with short lessons, check your writing and learn from mistakes. No sign-up needed to play.",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Web browser",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            },
+            "featureList": [
+              "Grammar Dash",
+              "Spelling Rescue",
+              "Sentence Shuffle",
+              "English writing practice"
+            ]
+          }
+        ]
+      }
+    </script>
 
     <link href="/style.css" rel="stylesheet" />
     <script src="/app.js" defer></script>
   </head>
-  <body>
+  <body class="starting">
     <section id="login" hidden>
       <div class="hero">
         <div class="eyebrow">Write Better &nbsp; / &nbsp; English Quest</div>
@@ -120,7 +172,7 @@
         <div id="authMessage" role="status">Checking your session…</div>
       </form>
     </section>
-    <header hidden>
+    <header>
       <div class="logo">
         <svg width="38" height="38" viewBox="0 0 40 40">
           <rect width="40" height="40" rx="12" fill="#006957" />
@@ -145,7 +197,7 @@
         ><span id="keyLabel">AI settings</span>
       </button>
     </header>
-    <main hidden>
+    <main>
       <div class="row access">
         <button id="signIn" class="outline">Sign in to sync</button
         ><button id="adminBtn" hidden class="outline">Admin analytics</button
@@ -154,7 +206,7 @@
         </button>
         <div class="row" id="savebar" role="status">Loading your player…</div>
       </div>
-      <section id="game" hidden>
+      <section id="game">
         <div id="home">
           <div class="hero">
             <svg
@@ -218,9 +270,12 @@
               />
               <rect width="120" height="260" fill="url(#fade)" />
             </svg>
-            <div id="rank" class="eyebrow"></div>
-            <h1 id="welcome"></h1>
-            <p id="mission"></p>
+            <div id="rank" class="eyebrow">Write Better · English Quest</div>
+            <h1 id="welcome">Free English games for beginners</h1>
+            <p id="mission">
+              Practise grammar, spelling and word order in five questions at a
+              time.
+            </p>
             <button class="primary space" id="play">
               Play a quick round →
             </button>
@@ -230,13 +285,55 @@
             <h2>Choose a game</h2>
             <small class="push">Up to 5 questions · Free practice</small>
           </div>
-          <div class="modes" id="modes"></div>
+          <div class="modes" id="modes">
+            <a class="mode" href="/english-grammar-practice"
+              ><div class="icon">A+</div>
+              <b>Grammar Dash</b><small>Grammar exercises</small
+              ><span>Practise →</span></a
+            ><a class="mode" href="/english-spelling-practice"
+              ><div class="icon">Aa</div>
+              <b>Spelling Rescue</b><small>Spelling exercises</small
+              ><span>Practise →</span></a
+            ><a class="mode" href="/english-sentence-structure"
+              ><div class="icon">↔</div>
+              <b>Sentence Shuffle</b><small>Word order exercises</small
+              ><span>Practise →</span></a
+            >
+            <div class="mode">
+              <div class="icon">✦</div>
+              <b>My Mistakes</b
+              ><small>Practise corrections from your own writing.</small>
+            </div>
+          </div>
           <div id="resume"></div>
           <div class="row">
             <h2>Your badges</h2>
             <small id="earned" class="push"></small>
           </div>
           <div class="awards" id="awards"></div>
+          <section class="card study">
+            <h2>English writing practice</h2>
+            <p>Try fixing this message before you read the answer.</p>
+            <details>
+              <summary>“Can you checks this file?”</summary>
+              <p>
+                <strong>Can you check this file?</strong> After “can”, use the
+                base form of the verb. The same pattern works in “Can she open
+                it?”
+              </p>
+            </details>
+            <p>
+              Choose <strong>Write</strong> to check your own message or
+              <strong>Practice</strong> for ten lessons from simple sentences to
+              a short email. AI checks have a daily allowance. The three starter
+              games and these exercises need no AI key.
+            </p>
+            <nav class="related" aria-label="English exercises with answers">
+              <a href="/english-grammar-practice">Grammar exercises →</a
+              ><a href="/english-spelling-practice">Spelling exercises →</a
+              ><a href="/english-sentence-structure">Word order exercises →</a>
+            </nav>
+          </section>
         </div>
         <div class="round card" id="round" hidden></div>
       </section>
@@ -277,11 +374,11 @@
         </div>
         <p role="status" id="accountMsg"></p>
       </dialog>
-      <h1 id="heading">Write with <em>confidence.</em></h1>
-      <p id="intro" class="muted">
+      <h1 id="heading" hidden>Write with <em>confidence.</em></h1>
+      <p hidden id="intro" class="muted">
         Type it your way. Get clear English and learn what changed.
       </p>
-      <section id="editor">
+      <section id="editor" hidden>
         <div id="lesson" class="card space" hidden>
           <div class="row" id="levels"></div>
           <div id="task" class="space"></div>
@@ -500,6 +597,8 @@
         rel="noopener noreferrer"
         href="https://www.linkedin.com/in/kumawat-motilal-98109b220/"
         ><img
+          loading="lazy"
+          decoding="async"
           src="/kumawat-motilal.png"
           alt="Kumawat Motilal"
           width="52"

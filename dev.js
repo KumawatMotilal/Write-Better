@@ -17,6 +17,15 @@ const assets = new Map([
   ["/style.css", "text/css"],
   ["/kumawat-motilal.png", "image/png"],
 ]);
+for (const slug of [
+  "english-grammar-practice",
+  "english-spelling-practice",
+  "english-sentence-structure",
+])
+  assets.set("/" + slug, "text/html");
+assets.set("/robots.txt", "text/plain");
+assets.set("/sitemap.xml", "application/xml");
+assets.set("/icon.svg", "image/svg+xml");
 const port = Number(process.env.PORT || 3000);
 http
   .createServer(async (req, res) => {
@@ -37,7 +46,11 @@ http
         res.writeHead(404);
         return res.end();
       }
-      const file = url.pathname === "/" ? "/index.html" : url.pathname;
+      const file =
+        url.pathname === "/"
+          ? "/index.html"
+          : url.pathname +
+            (assets.get(url.pathname) === "text/html" ? ".html" : "");
       const data = await readFile(new URL("./public" + file, import.meta.url));
       res.writeHead(200, {
         "Content-Type": assets.get(url.pathname) + "; charset=utf-8",

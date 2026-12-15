@@ -89,3 +89,10 @@ In the older app, open Progress → Export progress. Sign in to the deployed app
 - The API tests mock upstream responses. Production mail delivery, database connectivity and AI access require your configured services.
 
 [Developed by Kumawat Motilal](https://www.linkedin.com/in/kumawat-motilal-98109b220/)
+
+## Search indexing after deployment
+
+1. Check that https://writebetter-nu.vercel.app/sitemap.xml lists the homepage and all three exercises. Each public URL should return HTTP 200 without a login. Keep Vercel clean URLs enabled.
+2. Add https://writebetter-nu.vercel.app/ as a URL-prefix property in [Google Search Console](https://search.google.com/search-console/). If verification is needed, choose the HTML file method and deploy the supplied verification file unchanged under public/. Leave it there.
+3. Submit sitemap.xml in Sitemaps. Inspect the homepage and practice URLs with URL Inspection. Use the Performance report to see impressions, clicks and queries as Google collects data.
+4. If you move to a custom domain, update canonical links, Open Graph URLs, JSON-LD, sitemap.xml, robots.txt and tests/seo.test.js together. Redirect the old public URLs to their new equivalents.
