@@ -809,3 +809,70 @@ header {
     padding: 22px;
   }
 }
+
+.access {
+  margin: 12px 0;
+  gap: 12px;
+}
+.access #savebar {
+  margin-left: auto;
+}
+.access button {
+  font-size: 13px;
+}
+#dashboard {
+  width: min(980px, 96vw);
+  max-height: 90vh;
+}
+#metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+.stat {
+  background: #eff7f1;
+  padding: 14px;
+  border-radius: 14px;
+}
+.stat b {
+  display: block;
+  font-size: 22px;
+}
+#searchUsers {
+  flex: 1;
+  min-width: 130px;
+}
+.tableWrap {
+  overflow: auto;
+  margin-top: 14px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+th,
+td {
+  padding: 11px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+th {
+  background: #f5f6ef;
+}
+@media (max-width: 650px) {
+  #metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .access {
+    gap: 4px;
+  }
+  .stat b {
+    font-size: 17px;
+  }
+  .access #savebar {
+    margin-left: 0;
+  }
+}

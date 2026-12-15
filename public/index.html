@@ -9,7 +9,7 @@
     <script src="/app.js" defer></script>
   </head>
   <body>
-    <section id="login">
+    <section id="login" hidden>
       <div class="hero">
         <div class="eyebrow">Write Better &nbsp; / &nbsp; English Quest</div>
         <h1>Learn English<br />one win at a time.</h1>
@@ -104,6 +104,9 @@
           </button>
         </div>
         <button id="authSubmit" class="primary">Email me a code →</button>
+        <button type="button" class="outline" id="guestBtn">
+          Continue as guest
+        </button>
         <div id="authMessage" role="status">Checking your session…</div>
       </form>
     </section>
@@ -129,11 +132,18 @@
       <button id="player">My player</button
       ><button class="outline" id="settings">
         <span class="dot" id="indicator"></span
-        ><span id="keyLabel">Add NVIDIA key</span>
+        ><span id="keyLabel">AI settings</span>
       </button>
     </header>
     <main hidden>
-      <div class="row" id="savebar" role="status">Loading your player…</div>
+      <div class="row access">
+        <button id="signIn" class="outline">Sign in to sync</button
+        ><button id="adminBtn" hidden class="outline">Admin analytics</button
+        ><button class="link" id="quota" type="button">
+          Checking free AI…
+        </button>
+        <div class="row" id="savebar" role="status">Loading your player…</div>
+      </div>
       <section id="game" hidden>
         <div id="home">
           <div class="hero">
@@ -237,9 +247,7 @@
             <option value="10">10 correct answers</option>
             <option value="20">20 correct answers</option>
           </select>
-          <p class="space muted">
-            Your profile, game results and lesson progress sync to your account.
-          </p>
+          <p class="space muted" id="saveInfo"></p>
           <p class="space">
             <small
               >Manage writing history in AI settings. API keys stay in
@@ -384,15 +392,15 @@
         </select>
       </div>
       <p id="nv" class="space muted">
-        Use a
+        Leave the key blank to use the shared daily allowance. Guest limits are
+        shared by network. Tokens renew at midnight in India. To use your own
+        allowance, enter a
         <a
           href="https://build.nvidia.com/"
           target="_blank"
           rel="noopener noreferrer"
-          >NVIDIA Build API key</a
-        >
-        for NVIDIA Nemotron. If unavailable, the app tries Qwen and Gemma on
-        NVIDIA. Free access has usage limits. No OpenAI account needed.
+          >NVIDIA key</a
+        >.
       </p>
       <p id="oa" hidden class="space muted">
         Use an
@@ -421,7 +429,7 @@
         <p class="space">
           <label
             ><input type="checkbox" id="remember" /> Save checked writing and
-            coach notes to my account</label
+            coach notes <span id="historyWhere">to my account</span></label
           >
         </p>
         <small
@@ -430,10 +438,51 @@
           tab.</small
         >
         <div class="row space">
-          <button type="button" id="forget">Remove key</button
+          <button type="button" id="forget">Clear my key</button
           ><button type="submit" class="primary push">Save settings</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="dashboard">
+      <div class="row">
+        <h2>Admin analytics</h2>
+        <button class="push outline" id="dismissAdmin">Close</button>
+      </div>
+      <p class="muted">
+        Usage today · Resets at midnight IST · Guest networks are estimates, not
+        individual people.
+      </p>
+      <div id="metrics"></div>
+      <form id="findUsers" class="row">
+        <input
+          class="answer"
+          type="search"
+          id="searchUsers"
+          aria-label="Search email addresses"
+          placeholder="Search by email"
+        /><button class="primary" id="searchBtn">Search</button>
+      </form>
+      <div class="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Email</th>
+              <th>Status</th>
+              <th>Player</th>
+              <th>Joined</th>
+              <th>Last login</th>
+              <th>XP</th>
+              <th>Tokens today</th>
+            </tr>
+          </thead>
+          <tbody id="accounts"></tbody>
+        </table>
+      </div>
+      <div class="row space">
+        <small role="status" id="adminStatus"></small
+        ><button id="newer" class="push outline">Previous</button
+        ><button id="older" class="outline">Next</button>
+      </div>
     </dialog>
     <footer id="credit">
       <a

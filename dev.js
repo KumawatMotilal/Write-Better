@@ -1,3 +1,4 @@
+import admin from "./api/admin.js";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import session from "./api/session.js";
@@ -5,6 +6,7 @@ import profile from "./api/profile.js";
 import nvidia from "./api/nvidia.js";
 
 const endpoints = new Map([
+  ["/api/admin", admin],
   ["/api/session", session],
   ["/api/profile", profile],
   ["/api/nvidia", nvidia],

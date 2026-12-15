@@ -133,6 +133,7 @@ function snapshot() {
 function save() {
   if (!loaded || conflict) return;
   const player = snapshot();
+  if (guest) return saveGuest(player);
   saving++;
   saveStatus("Saving…");
   queue = queue
@@ -271,7 +272,7 @@ $("importFile").onchange = async (e) => {
       throw Error();
     if (
       !confirm(
-        "Replace this account’s current progress with " +
+        "Replace current progress with " +
           input.game.xp +
           " XP from this file? Export a backup first if needed.",
       )
@@ -280,7 +281,7 @@ $("importFile").onchange = async (e) => {
     const include =
       input.checks.length > 0 &&
       confirm(
-        "Also upload your saved writing and coach notes? Cancel to import only game and lesson progress.",
+        "Also include saved writing and coach notes? Cancel to import only game and lesson progress.",
       );
     await queue;
     data = {
@@ -301,45 +302,235 @@ $("importFile").onchange = async (e) => {
       "Choose a valid English Quest progress export under 2.5 MB.";
   }
 };
+const guestStorage = "quest-guest-v1";
+let quotaTimer,
+  guest = false;
+function saveGuest(player) {
+  try {
+    const prev = JSON.parse(localStorage.getItem(guestStorage) || "null");
+    if ((prev?.revision || 0) !== revision) {
+      conflict = true;
+      saveStatus(
+        "Guest progress changed in another tab. Reload to continue.",
+        true,
+      );
+      return;
+    }
+    if (/\b(?:nvapi-|sk-)[\w-]{20,}/.test(JSON.stringify(player)))
+      throw Error();
+    localStorage.setItem(
+      guestStorage,
+      JSON.stringify({ revision: revision + 1, player }),
+    );
+    revision++;
+    saveStatus("Guest · Saved in this browser");
+  } catch {
+    saveStatus(
+      "Guest progress not saved. Check browser storage and remove private keys from your writing.",
+      true,
+    );
+  }
+}
+function showQuota(q) {
+  clearTimeout(quotaTimer);
+  const el = $("quota");
+  if (key || provider !== "NVIDIA") {
+    el.textContent = key
+      ? "Using your own " + provider + " key"
+      : "Add your OpenAI key in AI settings";
+    return;
+  }
+  if (!q) {
+    el.textContent =
+      "Free AI unavailable · Use your own key or play without AI";
+    return;
+  }
+  const date = new Date(q.resetAt);
+  const reset = date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  el.textContent =
+    q.remaining.toLocaleString() + " free tokens left · Renews " + reset;
+  el.title =
+    "Daily allowance: " +
+    q.limit.toLocaleString() +
+    " tokens " +
+    (guest ? "per guest network" : "per account") +
+    ". Also subject to the shared site limit. Long checks may need more tokens than remain.";
+  quotaTimer = setTimeout(
+    refreshQuota,
+    Math.min(86405000, Math.max(5000, date - Date.now() + 1500)),
+  );
+}
+async function refreshQuota() {
+  if (key || provider !== "NVIDIA") return showQuota(null);
+  try {
+    const r = await fetch("/api/nvidia", { headers, cache: "no-store" });
+    showQuota((await r.json()).quota);
+  } catch {
+    showQuota(null);
+  }
+}
+function updateAI() {
+  $("keyLabel").textContent = key ? provider + " settings" : "AI settings";
+  $("indicator").classList.toggle("green", !!key);
+  $("privacy").textContent =
+    "Checks send text to " +
+    provider +
+    ". " +
+    (persist
+      ? guest
+        ? "History saved in this browser."
+        : "History saved to your account."
+      : "History stays in this tab.");
+  refreshQuota();
+}
+$("signIn").onclick = () => showLogin();
+$("guestBtn").onclick = () => {
+  if (!loaded) return startPlayer(null);
+  login.hidden = true;
+  document.querySelector("main").hidden = false;
+  document.querySelector("header").hidden = false;
+};
 async function boot() {
   try {
     const res = await fetch("/api/profile", { headers, cache: "no-store" });
-    if (res.status === 401) return showLogin();
+    if (res.status === 401 || res.status === 503) return startPlayer(null);
     const saved = await res.json();
     if (!res.ok) return showLogin(saved.error);
-    revision = saved.revision;
-    accountId = saved.id;
-    $("accountEmail").textContent = saved.email;
-    if (saved.player) {
-      data = saved.player;
-      persist = !!data.history;
-      provider = data.provider === "OpenAI" ? "OpenAI" : "NVIDIA";
-      data.game = { ...newGame(), ...data.game };
-    }
-    if (!game().writing) data.checks.forEach(trackWriting);
-    level = next();
-    $("keyLabel").textContent = "Add " + provider + " key";
-    $("privacy").textContent =
-      "Checks send text to " +
-      provider +
-      ". " +
-      (persist
-        ? "History saved to your account."
-        : "History stays in this tab.");
-    loaded = true;
-    if (!saved.player) await save();
-    else saveStatus("✓ Progress synced");
-    login.hidden = true;
-    document.querySelector("main").hidden = false;
-    document.querySelector("header").hidden = false;
-    go(3);
-    activate("tones", 0);
+    await startPlayer(saved);
   } catch {
-    showLogin("Unable to open your account. Check the connection and reload.");
+    showLogin("Could not load your account. Retry or continue as a guest.");
+  }
+}
+async function startPlayer(cloud) {
+  guest = !cloud;
+  let local;
+  try {
+    local = JSON.parse(localStorage.getItem(guestStorage));
+  } catch {}
+  let saved = cloud || local || { revision: 0 };
+  revision = saved.revision;
+  accountId = cloud?.id || "";
+  $("accountEmail").textContent = cloud?.email || "Guest · This browser only";
+  $("signIn").hidden = !guest;
+  $("logOut").hidden = guest;
+  $("adminBtn").hidden = !cloud?.admin;
+  $("saveInfo").textContent = guest
+    ? "Guest progress stays in this browser. Export a backup before clearing site data. Sign in for cloud saves."
+    : "Game results and lesson progress sync to your account.";
+  $("historyWhere").textContent = guest ? "in this browser" : "to my account";
+  let playerData = saved.player;
+  if (
+    cloud &&
+    !playerData &&
+    local?.player &&
+    (local.player.game.tries ||
+      local.player.checks.length ||
+      local.player.game.writing?.total ||
+      local.player.game.round ||
+      local.player.game.name !== "Explorer") &&
+    confirm(
+      "Copy the current guest progress into your new account? This includes any writing saved in this browser. The local copy will stay here.",
+    )
+  )
+    playerData = local.player;
+  if (playerData) {
+    data = playerData;
+    persist = !!data.history;
+    provider = data.provider === "OpenAI" ? "OpenAI" : "NVIDIA";
+    data.game = { ...newGame(), ...data.game };
+  }
+  if (!game().writing) data.checks.forEach(trackWriting);
+  level = next();
+  loaded = true;
+  if (!saved.player && !guest) await save();
+  else saveStatus(guest ? "Guest · This browser only" : "✓ Progress synced");
+  login.hidden = true;
+  document.querySelector("main").hidden = false;
+  document.querySelector("header").hidden = false;
+  go(3);
+  activate("tones", 0);
+  updateAI();
+}
+let adminPage = 0;
+$("adminBtn").onclick = () => {
+  $("dashboard").showModal();
+  adminPage = 0;
+  report();
+};
+$("dismissAdmin").onclick = () => $("dashboard").close();
+$("findUsers").onsubmit = (e) => {
+  e.preventDefault();
+  adminPage = 0;
+  report();
+};
+$("older").onclick = () => {
+  adminPage++;
+  report();
+};
+$("newer").onclick = () => {
+  adminPage--;
+  report();
+};
+async function report() {
+  const controls = $("dashboard").querySelectorAll("button:not(#dismissAdmin)");
+  controls.forEach((b) => (b.disabled = true));
+  $("accounts").replaceChildren();
+  $("metrics").replaceChildren();
+  $("adminStatus").textContent = "Loading accounts…";
+  try {
+    const res = await fetch("/api/admin", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ page: adminPage, search: $("searchUsers").value }),
+    });
+    const d = await res.json();
+    if (!res.ok) throw Error(d.error);
+    for (const [label, n] of [
+      ["Accounts", d.accounts],
+      ["Verified", d.verified],
+      ["New today", d.today],
+      ["Guest networks using AI", d.guests],
+      ["Shared checks", d.calls],
+      [
+        "Tokens used",
+        d.tokens.toLocaleString() + " / " + d.siteCap.toLocaleString(),
+      ],
+    ]) {
+      const card = add($("metrics"), "div", "", "stat");
+      add(card, "small", label);
+      add(card, "b", n);
+    }
+    const when = (s) => (s ? new Date(s).toLocaleDateString() : "—");
+    for (const u of d.users) {
+      const row = add($("accounts"), "tr", "");
+      for (const s of [
+        u.email,
+        u.verified ? (u.started ? "Active" : "Verified") : "Pending",
+        u.name || "—",
+        when(u.joined),
+        when(u.last_login),
+        u.xp,
+        u.tokens,
+      ])
+        add(row, "td", s);
+    }
+    $("adminStatus").textContent = d.matches
+      ? d.matches + " matching accounts · Page " + (adminPage + 1)
+      : "No matching accounts";
+    $("older").disabled = (adminPage + 1) * 20 >= d.matches;
+    $("newer").disabled = !adminPage;
+  } catch (e) {
+    $("adminStatus").textContent = e.message;
+  } finally {
+    $("searchBtn").disabled = false;
   }
 }
 
-$("chooseFile").onclick = () => $("importFile").click();
 function next() {
   let n = 1;
   while (n < 10 && data.passed[n]) n++;
@@ -399,18 +590,10 @@ $("form").onsubmit = (e) => {
   key = k;
   persist = $("remember").checked;
   save();
-  $("keyLabel").textContent = key
-    ? provider + " settings"
-    : "Add " + provider + " key";
-  $("indicator").classList.toggle("green", !!key);
+  updateAI();
   $("modal").close();
   notice();
   $("coachStatus").textContent = "";
-  $("privacy").textContent =
-    "Checks send your text to " +
-    provider +
-    ". " +
-    (persist ? "History saved to your account." : "History stays in this tab.");
 };
 const words = (t) =>
   (t.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
@@ -686,12 +869,34 @@ async function request(instructions, input, format) {
         method: "POST",
         headers: {
           ...headers,
-          Authorization: "Bearer " + key,
+          ...(key ? { Authorization: "Bearer " + key } : {}),
           "Content-Type": "application/json",
         },
         signal: controller.signal,
-        body: JSON.stringify({ prompt }),
+        body: JSON.stringify(
+          key
+            ? { prompt }
+            : {
+                task: format === schema ? "write" : "coach",
+                input,
+                style: page === 0 ? tones[style].textContent : "Fix only",
+                lesson: page === 1 ? L[level - 1].t : "",
+              },
+        ),
       });
+      const result = await response.json();
+      if (result.quota && !key) showQuota(result.quota);
+      if (!response.ok && result.error)
+        throw Error(
+          result.error +
+            (result.quota
+              ? " Renews " + new Date(result.quota.resetAt).toLocaleString()
+              : ""),
+        );
+      if (!response.ok && !key && response.status === 401)
+        throw Error(
+          "The site’s NVIDIA key is invalid. Use a personal key or contact the owner.",
+        );
       if (!response.ok)
         throw Error(
           {
@@ -705,7 +910,7 @@ async function request(instructions, input, format) {
           }[response.status] ||
             "NVIDIA returned error " + response.status + ". Please try again.",
         );
-      const { answer, model } = await response.json();
+      const { answer, model } = result;
       try {
         const r = JSON.parse(
           answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1),
@@ -806,7 +1011,7 @@ $("check").onclick = async () => {
     $("draft").focus();
     return;
   }
-  if (!key) {
+  if (!key && provider === "OpenAI") {
     settings();
     return;
   }
@@ -989,7 +1194,7 @@ $("analyze").onclick = async () => {
     $("coachStatus").textContent = "No mistakes to review yet.";
     return;
   }
-  if (!key) {
+  if (!key && provider === "OpenAI") {
     settings();
     return;
   }
@@ -998,7 +1203,20 @@ $("analyze").onclick = async () => {
   try {
     const r = await request(
       "In simple English, explain the most common error patterns with examples from these corrections and give three short exercises. Plain text, line breaks, under 140 words.",
-      JSON.stringify(ms),
+      JSON.stringify(
+        key
+          ? ms
+          : ms
+              .slice(-14)
+              .map((m) =>
+                Object.fromEntries(
+                  Object.entries(m).map(([k, v]) => [
+                    k,
+                    String(v).slice(0, 65),
+                  ]),
+                ),
+              ),
+      ),
       obj({ plan: str }),
     );
     data.coach = r.plan;
@@ -1652,4 +1870,5 @@ function showRound() {
   }
 }
 
+$("quota").onclick = settings;
 boot();

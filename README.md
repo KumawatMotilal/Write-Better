@@ -1,10 +1,33 @@
 # English Quest
 
-A writing coach and four English practice games. The Vercel version uses Supabase email codes and PostgreSQL. It includes the ten lessons, XP, badges, saved rounds, daily goals and optional writing history.
+A writing coach and four English practice games. Play immediately as a guest, or sign in with a Supabase email code for cloud saves. It includes the ten lessons, XP, badges, saved rounds, daily goals and optional writing history.
+
+## Update an existing deployment
+
+1. Run [supabase/usage.sql](supabase/usage.sql) in the Supabase SQL Editor after the original schema. It adds private daily counters and server-only RPCs. Existing players stay intact.
+2. In Vercel → Settings → Environment Variables, keep the existing project URL and publishable key. Add the following server-only values. Never put them in public assets, client variables, screenshots or commits.
+
+   | Name | Value |
+   | --- | --- |
+   | SUPABASE_SECRET_KEY | A new Supabase secret key beginning with sb_secret_ from the same project. Used only for metering and the admin report. |
+   | NVIDIA_API_KEY | A fresh NVIDIA Build key for shared checks. Revoke any key previously shared in chat. |
+   | ADMIN_USER_ID | Your verified account UUID from Supabase → Authentication → Users. Sign in once to create it. This is not an email address. |
+   | GUEST_DAILY_TOKENS | Optional. Defaults to 6000 per guest network. |
+   | USER_DAILY_TOKENS | Optional. Defaults to 12000 per signed-in account. |
+   | SITE_DAILY_TOKENS | Optional. Defaults to 100000 total shared tokens across all users. |
+
+3. Push and redeploy. Sign in to the specified account. Open **Admin analytics** above the game to search by email, check verification and first saves, and see registrations, last logins, XP and shared usage. Guest counts reflect distinct networks that used shared AI today. Ordinary guest play does not create a server record. No writing is returned by the dashboard.
+4. Use Vercel Firewall rate limits on /api/nvidia and /api/session before sharing publicly. Check your NVIDIA account terms and capacity. These are app allowances, not a guarantee of NVIDIA availability or credits.
+
+Guest progress lives in this browser only. A new account may copy guest progress with confirmation. Existing accounts can use Export progress and Import progress manually. Signing out returns to the local guest profile.
+
+Shared checks use the site key when NVIDIA is selected with an empty key field. Personal keys bypass shared accounting. The site enforces both daily caps at midnight Asia/Kolkata. A network is a keyed hash of Vercel’s client IP. Devices behind one router can share the guest allowance. Local development uses one guest bucket. Changing the server secret rotates the guest identifiers. Usage older than 30 days is pruned on new reservations.
+
+A transaction reserves an input estimate based on UTF-8 bytes, template overhead and the maximum response. When a request is too large for the remaining allowance it is rejected before inference. The server reconciles the reservation with NVIDIA’s reported total tokens. Missing usage or an uncertain timeout retains the reservation for safety. The app does not renew NVIDIA credits. Quotas renew automatically and games remain available. A missing service key or database failure disables shared inference.
 
 ## 1. Set up Supabase
 
-1. Create a project in [Supabase](https://supabase.com/dashboard). Open SQL Editor, paste [supabase/schema.sql](supabase/schema.sql) and run it. This creates the player table and its ownership policy. Leave row-level security enabled.
+1. Create a project in [Supabase](https://supabase.com/dashboard). Open SQL Editor, paste [supabase/schema.sql](supabase/schema.sql) and run it. This creates the player table and its ownership policy. Leave row-level security enabled. Run the usage.sql migration above as well.
 2. In Authentication, enable Email and allow new signups. Under Email Templates, edit **Magic Link**. Include this code in the email body. If your project has a separate **Confirm signup** template for first-time users, include the same code there.
 
    ```html
@@ -14,7 +37,7 @@ A writing coach and four English practice games. The Vercel version uses Supabas
    ```
 
 3. For private testing, use a project team member’s email. **Before opening registration to other users, configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)** and verify your sender. The built-in sender only delivers to project team members. Check Auth rate limits and set a Vercel Firewall rate limit on POST /api/session before a public launch.
-4. Copy the project URL and publishable key from the project’s Connect dialog or API settings. Do not use a secret key, service-role key or database password.
+4. Copy the project URL and publishable key from the project’s Connect dialog or API settings. Never use a privileged secret as the publishable key.
 
 ## 2. Test locally
 
@@ -25,7 +48,7 @@ Copy-Item .env.example .env.local
 notepad .env.local
 ```
 
-Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY, then run
+Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Add the server settings above to test shared AI and analytics, then run
 
 ```powershell
 node --test
@@ -49,7 +72,7 @@ The portrait and LinkedIn credit are public assets. Keep real credentials, expor
 
 1. Open [Vercel New Project](https://vercel.com/new) and import your GitHub repository.
 2. Use **Other** as the framework preset. Keep the repository root as the project root. Leave the build command empty. The included vercel.json serves public/ and the API handlers in api/. Do not use public/ as the project root.
-3. Add both environment variables for Production. For previews, use a separate test project if possible.
+3. Add the two base variables and the server settings above for Production. For previews, use a separate test project if possible.
 
    | Variable | Value |
    | --- | --- |
@@ -66,8 +89,8 @@ In the older app, open Progress → Export progress. Sign in to the deployed app
 ## Privacy and troubleshooting
 
 - Each account has one row keyed by the authenticated user ID. The API uses that user's access token, and the database checks ownership. Revision checks protect against stale saves. If a second tab reports a conflict, export any changes you want to keep before reloading.
-- Game progress syncs automatically. Writing history is off by default. When enabled, up to 100 checks and coach notes sync. If a save exceeds 2.5 MB, export your history and disable it in AI settings. Reset progress clears the game and writing records, leaving the login account intact.
-- Players provide their own NVIDIA or OpenAI key for AI checks. Keys stay in tab memory and clear on reload. NVIDIA requests go through the authenticated Vercel function. OpenAI requests go directly to OpenAI. Avoid entering sensitive text. Basic games need no AI key.
+- Signed-in game progress syncs automatically. Writing history is off by default. When enabled, up to 100 checks and coach notes sync. If a save exceeds 2.5 MB, export your history and disable it in AI settings. Reset progress clears the game and writing records, leaving the login account intact.
+- Players may optionally use a personal NVIDIA or OpenAI key. Keys stay in tab memory and clear on reload. NVIDIA requests go through the Vercel function. OpenAI requests go directly to OpenAI. Avoid entering sensitive text. Basic games need no AI key.
 - If emails contain links instead of codes, check the email template. If sign-in works but saving fails, check the schema, Data API access to public.quest_players, and that both variables belong to the same Supabase project.
 - The API tests mock upstream responses. Production mail delivery, database connectivity and AI access require your configured services.
 

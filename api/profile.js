@@ -1,3 +1,4 @@
+import { isAdmin } from "../lib/usage.js";
 import { guard, json, identify, supabase } from "../lib/session.js";
 
 export default {
@@ -22,6 +23,7 @@ export default {
         return reply({
           id: user.id,
           email: user.email,
+          admin: isAdmin(user),
           revision: row?.revision || 0,
           player: row?.player || null,
         });
