@@ -72,6 +72,3 @@ In the older app, open Progress → Export progress. Sign in to the deployed app
 - The API tests mock upstream responses. Production mail delivery, database connectivity and AI access require your configured services.
 
 [Developed by Kumawat Motilal](https://www.linkedin.com/in/kumawat-motilal-98109b220/)
-# Write-Better
-# Write-Better
-# Write-Better
