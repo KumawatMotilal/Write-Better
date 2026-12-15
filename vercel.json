@@ -35,5 +35,40 @@
       ]
     }
   ],
-  "cleanUrls": true
+  "rewrites": [
+    {
+      "source": "/english-grammar-practice",
+      "destination": "/english-grammar-practice.html"
+    },
+    {
+      "source": "/english-sentence-structure",
+      "destination": "/english-sentence-structure.html"
+    },
+    {
+      "source": "/english-spelling-practice",
+      "destination": "/english-spelling-practice.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/english-grammar-practice.html",
+      "destination": "/english-grammar-practice",
+      "permanent": true
+    },
+    {
+      "source": "/english-sentence-structure.html",
+      "destination": "/english-sentence-structure",
+      "permanent": true
+    },
+    {
+      "source": "/english-spelling-practice.html",
+      "destination": "/english-spelling-practice",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    }
+  ]
 }

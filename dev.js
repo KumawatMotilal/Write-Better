@@ -26,6 +26,7 @@ for (const slug of [
 assets.set("/robots.txt", "text/plain");
 assets.set("/sitemap.xml", "application/xml");
 assets.set("/icon.svg", "image/svg+xml");
+assets.set("/googledb0b62db65979787.html", "text/plain");
 const port = Number(process.env.PORT || 3000);
 http
   .createServer(async (req, res) => {
