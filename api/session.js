@@ -1,11 +1,15 @@
 import { json, guard, cookies, identify, supabase } from "../lib/session.js";
 
+const limited = () =>
+  json({ error: "Too many requests. Please wait and try again." }, 429);
+const invalid = (error) => json({ error }, 400);
+
 export default {
   async fetch(req) {
     const blocked = guard(req, ["POST"]);
     if (blocked) return blocked;
     try {
-      const { action, email, code } = await req.json();
+      const { action, email, password, recoveryToken } = await req.json();
       if (action === "logout") {
         try {
           const session = await identify(req);
@@ -19,47 +23,88 @@ export default {
           return json({ ok: true }, 200, cookies(req, null));
         }
       }
+      if (!["login", "signup", "recover", "reset"].includes(action))
+        return invalid("Unsupported sign-in method. Reload this page.");
       if (
-        typeof email !== "string" ||
-        email.length > 254 ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        action !== "reset" &&
+        (typeof email !== "string" ||
+          email.length > 254 ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       )
-        return json({ error: "Enter a valid email address." }, 400);
-      const verify = action === "verify";
+        return invalid("Enter a valid email address.");
+      if (action === "recover") {
+        const sent = await supabase("/auth/v1/recover", null, "POST", {
+          email,
+        });
+        if (sent.status === 429) return limited();
+        if (sent.status >= 500)
+          return json(
+            {
+              error:
+                "Password email delivery is unavailable. Please try again later.",
+            },
+            502,
+          );
+        return json({ ok: true });
+      }
       if (
-        action !== "send" &&
-        !(verify && typeof code === "string" && /^\d{6,10}$/.test(code))
+        typeof password !== "string" ||
+        !password.length ||
+        password.length > 256
       )
-        return json({ error: "Enter the numbers in your email." }, 400);
+        return invalid("Enter your password.");
+      if (action !== "login" && password.length < 8)
+        return invalid("Use at least 8 characters.");
+      if (action === "reset") {
+        if (
+          typeof recoveryToken !== "string" ||
+          !/^[-\w]+\.[-\w]+\.[-\w]+$/.test(recoveryToken) ||
+          recoveryToken.length > 8192
+        )
+          return invalid("Request a new password link.");
+        // Supabase authorizes the update using the recovery session, never an email or user ID.
+        const updated = await supabase("/auth/v1/user", recoveryToken, "PUT", {
+          password,
+        });
+        if (updated.status === 429) return limited();
+        if (!updated.ok)
+          return invalid(
+            updated.status === 422
+              ? "Choose a different, stronger password."
+              : "Link expired or invalid. Request another password link.",
+          );
+        return json({ ok: true }, 200, cookies(req, null));
+      }
+      const signup = action === "signup";
       const result = await supabase(
-        verify ? "/auth/v1/verify" : "/auth/v1/otp",
+        signup ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password",
         null,
         "POST",
-        verify
-          ? { email, token: code, type: "email" }
-          : { email, create_user: true },
+        { email, password },
       );
-      if (result.status === 429)
-        return json(
-          { error: "Too many requests. Wait before trying again." },
-          429,
+      if (result.status === 429) return limited();
+      if (!result.ok) {
+        const detail = await result.json().catch(() => ({}));
+        if (detail.code === "email_not_confirmed")
+          return invalid("Confirm your email before signing in.");
+        if (detail.code === "weak_password")
+          return invalid(
+            "Choose a stronger password with uppercase, lowercase, numbers and symbols.",
+          );
+        return invalid(
+          signup
+            ? "Could not create the account. If you already have one, sign in or set a password."
+            : "Incorrect email or password. If you previously used email codes, choose Set or reset password.",
         );
-      if (!result.ok)
-        return json(
-          {
-            error: verify
-              ? "Invalid or expired code. Try again."
-              : "Email delivery failed. Check the address or ask the site owner to check Supabase SMTP.",
-          },
-          400,
-        );
-      if (!verify) return json({ ok: true });
+      }
       const session = await result.json();
+      if (signup && !session.access_token)
+        return json({ confirmationRequired: true });
       if (!session.access_token || !session.refresh_token) throw Error();
       return json({ ok: true }, 200, cookies(req, session));
     } catch {
       return json(
-        { error: "Sign-in service unavailable. Check your Supabase settings." },
+        { error: "Sign-in service unavailable. Please try again." },
         502,
       );
     }

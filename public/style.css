@@ -876,3 +876,28 @@ th {
     margin-left: 0;
   }
 }
+
+.passwordRow {
+  position: relative;
+}
+.passwordRow input {
+  padding-right: 75px;
+}
+#reveal {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 8px 12px;
+  color: var(--teal);
+}
+#recover {
+  align-self: flex-end;
+  margin-top: 6px;
+}
+#toggleAuth {
+  margin-bottom: 12px;
+}
+#authMessage {
+  margin-top: 8px;
+}

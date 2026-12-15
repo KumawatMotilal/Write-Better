@@ -75,35 +75,45 @@
         </svg>
       </div>
       <form class="card" id="authForm">
-        <h2>Let’s play</h2>
-        <p class="muted">
-          Sign in or create your free player account with an email code.
+        <h2 id="authTitle">Welcome back</h2>
+        <p class="muted" id="authHint">
+          Sign in to sync your progress across devices.
         </p>
-        <label for="email">Email address</label>
-        <input
-          class="answer"
-          id="email"
-          type="email"
-          autocomplete="email"
-          required
-          maxlength="254"
-          placeholder="you@example.com"
-        />
-        <div id="codeStep" hidden>
-          <label for="otp">Sign-in code</label>
-          <input
+        <div id="emailField">
+          <label for="email">Email address</label
+          ><input
             class="answer"
-            id="otp"
-            autocomplete="one-time-code"
-            inputmode="numeric"
-            pattern="[0-9]{6,10}"
-            maxlength="10"
+            id="email"
+            type="email"
+            autocomplete="username"
+            required
+            maxlength="254"
+            placeholder="you@example.com"
           />
-          <button type="button" id="changeEmail" class="link">
-            Change email or request another code
-          </button>
         </div>
-        <button id="authSubmit" class="primary">Email me a code →</button>
+        <div id="passwordField">
+          <label for="password">Password</label>
+          <div class="passwordRow">
+            <input
+              class="answer"
+              id="password"
+              type="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+              maxlength="256"
+            /><button type="button" id="reveal" aria-controls="password">
+              Show
+            </button>
+          </div>
+        </div>
+        <button type="button" id="recover" class="link">
+          Set or reset password
+        </button>
+        <button id="authSubmit" class="primary" type="submit">Sign in →</button>
+        <button type="button" id="toggleAuth" class="link">
+          Create a free account
+        </button>
         <button type="button" class="outline" id="guestBtn">
           Continue as guest
         </button>

@@ -32,26 +32,81 @@ test("anonymous reads and cross-origin writes are denied", async () => {
     403,
   );
 });
-test("OTP is delivered to Supabase and verified tokens remain in secure cookies", async (t) => {
+test("password login and signup keep tokens in secure cookies", async (t) => {
+  const password = " test password ";
   mock(t, async (url, opts) => {
-    const payload = JSON.parse(opts.body);
-    assert.equal(payload.email, user.email);
-    if (url.endsWith("/otp")) return Response.json({});
-    assert.ok(url.endsWith("/verify"));
-    assert.equal(payload.type, "email");
+    assert.ok(
+      url.endsWith("/token?grant_type=password") || url.endsWith("/signup"),
+    );
+    assert.deepEqual(JSON.parse(opts.body), { email: user.email, password });
     return Response.json({ access_token: "access", refresh_token: "refresh" });
   });
+  for (const action of ["login", "signup"]) {
+    const r = await session.fetch(
+      request({ action, email: user.email, password }),
+    );
+    assert.deepEqual(await r.json(), { ok: true });
+    assert.equal(r.headers.getSetCookie().length, 2);
+    for (const c of r.headers.getSetCookie())
+      assert.match(c, /HttpOnly.*Secure/);
+  }
+});
+test("invalid passwords, short signup passwords and old code actions never create a session", async (t) => {
+  const spy = mock(t, async () =>
+    Response.json({ error: "invalid_credentials" }, { status: 400 }),
+  );
+  for (const action of ["signup", "send", "verify", "login"]) {
+    const r = await session.fetch(
+      request({ action, email: user.email, password: "short" }),
+    );
+    assert.equal(r.status, 400);
+    assert.equal(r.headers.getSetCookie().length, 0);
+  }
+  assert.equal(spy.mock.calls.length, 1);
+});
+test("signup respects confirmation settings without issuing a premature cookie", async (t) => {
+  mock(t, async () => Response.json(user));
+  const r = await session.fetch(
+    request({
+      action: "signup",
+      email: user.email,
+      password: "example-password",
+    }),
+  );
+  assert.deepEqual(await r.json(), { confirmationRequired: true });
+  assert.equal(r.headers.getSetCookie().length, 0);
+});
+test("password recovery updates only the owner of the recovery session", async (t) => {
+  mock(t, async (url, opts) => {
+    if (url.endsWith("/recover")) {
+      assert.deepEqual(JSON.parse(opts.body), { email: user.email });
+      return Response.json({});
+    }
+    assert.ok(url.endsWith("/user"));
+    assert.equal(opts.method, "PUT");
+    assert.equal(opts.headers.Authorization, "Bearer a.b.c");
+    assert.deepEqual(JSON.parse(opts.body), { password: "new-password" });
+    return Response.json(user);
+  });
+  const send = async (body) => session.fetch(request(body));
   assert.equal(
-    (await session.fetch(request({ action: "send", email: user.email })))
-      .status,
+    (await send({ action: "recover", email: user.email })).status,
     200,
   );
-  const r = await session.fetch(
-    request({ action: "verify", email: user.email, code: "123456" }),
+  assert.equal(
+    (await send({ action: "reset", password: "new-password" })).status,
+    400,
   );
-  assert.deepEqual(await r.json(), { ok: true });
-  assert.equal(r.headers.getSetCookie().length, 2);
-  for (const c of r.headers.getSetCookie()) assert.match(c, /HttpOnly.*Secure/);
+  assert.equal(
+    (
+      await send({
+        action: "reset",
+        password: "new-password",
+        recoveryToken: "a.b.c",
+      })
+    ).status,
+    200,
+  );
 });
 test("refresh restores the signed-in user and fetches only their row", async (t) => {
   mock(t, async (url, opts) => {

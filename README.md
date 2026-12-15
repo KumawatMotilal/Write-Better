@@ -1,6 +1,6 @@
 # English Quest
 
-A writing coach and four English practice games. Play immediately as a guest, or sign in with a Supabase email code for cloud saves. It includes the ten lessons, XP, badges, saved rounds, daily goals and optional writing history.
+A writing coach and four English practice games. Play immediately as a guest, or sign in with an email address and password for cloud saves. It includes the ten lessons, XP, badges, saved rounds, daily goals and optional writing history.
 
 ## Update an existing deployment
 
@@ -28,15 +28,9 @@ A transaction reserves an input estimate based on UTF-8 bytes, template overhead
 ## 1. Set up Supabase
 
 1. Create a project in [Supabase](https://supabase.com/dashboard). Open SQL Editor, paste [supabase/schema.sql](supabase/schema.sql) and run it. This creates the player table and its ownership policy. Leave row-level security enabled. Run the usage.sql migration above as well.
-2. In Authentication, enable Email and allow new signups. Under Email Templates, edit **Magic Link**. Include this code in the email body. If your project has a separate **Confirm signup** template for first-time users, include the same code there.
+2. In Supabase → Authentication → Sign In / Providers, enable Email and allow new signups. Turn off **Confirm email** to let new users enter immediately with their email and password. With confirmation disabled, Supabase accepts unverified addresses, so only assign ADMIN_USER_ID to your own existing, trusted UUID. Keep confirmation on if you need proof of email ownership. In that case use the default confirmation link template instead of any previous numeric code template.
+3. Set **Site URL** in Authentication → URL Configuration to your deployed HTTPS origin. In Authentication → Email Templates → Reset password, keep the default link using `{{ .ConfirmationURL }}`. Existing email-code users choose **Set or reset password** once and follow the link to create a password on the same account. Password sign-in itself sends no email. Configure [SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for recovery emails outside your Supabase team. Rate-limit POST /api/session on Vercel.
 
-   ```html
-   <h2>English Quest</h2>
-   <p>Your sign-in code is <strong>{{ .Token }}</strong></p>
-   <p>If you did not request this, ignore the email.</p>
-   ```
-
-3. For private testing, use a project team member’s email. **Before opening registration to other users, configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp)** and verify your sender. The built-in sender only delivers to project team members. Check Auth rate limits and set a Vercel Firewall rate limit on POST /api/session before a public launch.
 4. Copy the project URL and publishable key from the project’s Connect dialog or API settings. Never use a privileged secret as the publishable key.
 
 ## 2. Test locally
@@ -80,7 +74,7 @@ The portrait and LinkedIn credit are public assets. Keep real credentials, expor
    | SUPABASE_PUBLISHABLE_KEY | Your Supabase publishable key |
 
 4. Deploy. In Supabase Authentication → URL Configuration, set Site URL to the final HTTPS site URL. Redeploy on Vercel whenever environment variables change.
-5. Sign in with a code. Play one round and wait for **Progress synced**. Sign out via the player button, then sign in from another browser. Check the XP and saved round. Use a second email to confirm it starts with a new profile.
+5. Choose Sign in to sync, then create an account or sign in with your password. Play one round and wait for **Progress synced**. Sign out via the player button, then sign in from another browser. Check the XP and saved round. Use a second email to confirm it starts with a new profile.
 
 ## Move your existing PC progress
 
@@ -91,7 +85,7 @@ In the older app, open Progress → Export progress. Sign in to the deployed app
 - Each account has one row keyed by the authenticated user ID. The API uses that user's access token, and the database checks ownership. Revision checks protect against stale saves. If a second tab reports a conflict, export any changes you want to keep before reloading.
 - Signed-in game progress syncs automatically. Writing history is off by default. When enabled, up to 100 checks and coach notes sync. If a save exceeds 2.5 MB, export your history and disable it in AI settings. Reset progress clears the game and writing records, leaving the login account intact.
 - Players may optionally use a personal NVIDIA or OpenAI key. Keys stay in tab memory and clear on reload. NVIDIA requests go through the Vercel function. OpenAI requests go directly to OpenAI. Avoid entering sensitive text. Basic games need no AI key.
-- If emails contain links instead of codes, check the email template. If sign-in works but saving fails, check the schema, Data API access to public.quest_players, and that both variables belong to the same Supabase project.
+- If a recovery link opens the wrong site, check the Supabase Site URL. If sign-in works but saving fails, check the schema, Data API access to public.quest_players, and that both variables belong to the same Supabase project.
 - The API tests mock upstream responses. Production mail delivery, database connectivity and AI access require your configured services.
 
 [Developed by Kumawat Motilal](https://www.linkedin.com/in/kumawat-motilal-98109b220/)

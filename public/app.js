@@ -189,52 +189,122 @@ function showLogin(message = "") {
   document.querySelector("main").hidden = true;
   document.querySelector("header").hidden = true;
 }
+let authMode = "login";
+const callbackParams = new URLSearchParams(location.hash.slice(1));
+let recoveryToken =
+  callbackParams.get("type") === "recovery"
+    ? callbackParams.get("access_token")
+    : null;
+const callbackError = callbackParams.has("error");
+if (callbackParams.has("access_token") || callbackError)
+  history.replaceState(null, "", location.pathname + location.search);
+for (const field of ["access_token", "refresh_token"])
+  callbackParams.delete(field);
+
+function changeAuth(mode, message = "") {
+  authMode = mode;
+  const signup = mode === "signup",
+    reset = mode === "reset",
+    recover = mode === "recover";
+  $("authTitle").textContent = signup
+    ? "Create account"
+    : reset
+      ? "Choose a password"
+      : recover
+        ? "Set or reset password"
+        : "Welcome back";
+  $("authHint").textContent = signup
+    ? "Save your progress and continue on any device."
+    : reset
+      ? "Use at least 8 characters. Then sign in with your new password."
+      : recover
+        ? "Enter your account email. We’ll send a link to set a password and keep your progress."
+        : "Sign in to sync your progress across devices.";
+  $("emailField").hidden = reset;
+  $("email").disabled = reset;
+  $("passwordField").hidden = recover;
+  $("password").disabled = recover;
+  $("password").value = "";
+  $("password").autocomplete =
+    signup || reset ? "new-password" : "current-password";
+  $("password").minLength = signup || reset ? 8 : 1;
+  $("password").placeholder =
+    signup || reset ? "At least 8 characters" : "Enter your password";
+  $("password").type = "password";
+  $("reveal").textContent = "Show";
+  $("authSubmit").textContent = signup
+    ? "Create account →"
+    : reset
+      ? "Save password →"
+      : recover
+        ? "Send password link →"
+        : "Sign in →";
+  $("toggleAuth").textContent =
+    mode === "login" ? "Create a free account" : "Back to sign in";
+  $("recover").hidden = mode !== "login";
+  $("authMessage").textContent = message;
+}
+$("toggleAuth").onclick = () =>
+  changeAuth(authMode === "login" ? "signup" : "login");
+$("recover").onclick = () => {
+  changeAuth("recover");
+  $("email").focus();
+};
+$("reveal").onclick = () => {
+  const show = $("password").type === "password";
+  $("password").type = show ? "text" : "password";
+  $("reveal").textContent = show ? "Hide" : "Show";
+};
 async function session(action) {
+  const payload = { action };
+  if (action !== "logout") {
+    if (action !== "reset") payload.email = $("email").value.trim();
+    if (action !== "recover") payload.password = $("password").value;
+    if (action === "reset") payload.recoveryToken = recoveryToken;
+  }
   const res = await fetch("/api/session", {
     method: "POST",
     headers,
-    body: JSON.stringify({
-      action,
-      email: $("email").value.trim(),
-      code: $("otp").value.trim(),
-    }),
+    body: JSON.stringify(payload),
   });
   const result = await res.json();
   if (!res.ok) throw Error(result.error || "Could not sign in.");
+  return result;
 }
 $("authForm").onsubmit = async (e) => {
   e.preventDefault();
-  const verify = !$("codeStep").hidden;
-  $("authSubmit").disabled = $("changeEmail").disabled = true;
-  $("authMessage").textContent = verify
-    ? "Checking your code…"
-    : "Sending your sign-in code…";
+  const buttons = $("authForm").querySelectorAll("button");
+  buttons.forEach((b) => (b.disabled = true));
+  $("authMessage").textContent = "Please wait…";
   try {
-    await session(verify ? "verify" : "send");
-    if (verify) {
-      location.reload();
-      return;
+    const result = await session(authMode);
+    if (authMode === "recover")
+      changeAuth(
+        "login",
+        "If your email is registered, check your inbox for a password link.",
+      );
+    else if (authMode === "reset") {
+      recoveryToken = null;
+      changeAuth(
+        "login",
+        "Password saved. Sign in with your email and new password.",
+      );
+    } else if (result.confirmationRequired)
+      changeAuth(
+        "login",
+        "Check your inbox for a confirmation link, or sign in if already registered.",
+      );
+    else {
+      $("password").value = "";
+      location.replace("/");
     }
-    $("email").readOnly = true;
-    $("codeStep").hidden = false;
-    $("otp").required = true;
-    $("otp").focus();
-    $("authSubmit").textContent = "Sign in →";
-    $("authMessage").textContent =
-      "Check your inbox and spam folder. Enter the code here.";
   } catch (e) {
     $("authMessage").textContent = e.message;
   } finally {
-    $("authSubmit").disabled = $("changeEmail").disabled = false;
+    buttons.forEach((b) => (b.disabled = false));
   }
 };
-$("changeEmail").onclick = () => {
-  $("codeStep").hidden = true;
-  $("otp").required = $("email").readOnly = false;
-  $("otp").value = $("authMessage").textContent = "";
-  $("authSubmit").textContent = "Email me a code →";
-  $("email").focus();
-};
+
 $("logOut").onclick = async () => {
   $("logOut").disabled = true;
   try {
@@ -388,14 +458,34 @@ function updateAI() {
       : "History stays in this tab.");
   refreshQuota();
 }
-$("signIn").onclick = () => showLogin();
+$("signIn").onclick = () => {
+  changeAuth("login");
+  showLogin();
+};
 $("guestBtn").onclick = () => {
+  changeAuth("login");
+  recoveryToken = null;
   if (!loaded) return startPlayer(null);
   login.hidden = true;
   document.querySelector("main").hidden = false;
   document.querySelector("header").hidden = false;
 };
 async function boot() {
+  if (recoveryToken) {
+    changeAuth("reset");
+    showLogin();
+    return;
+  }
+  if (callbackError) {
+    changeAuth("recover");
+    showLogin("The link expired. Request a new password link.");
+    return;
+  }
+  if (callbackParams.get("type") === "signup") {
+    changeAuth("login");
+    showLogin("Email confirmed. You can sign in now.");
+    return;
+  }
   try {
     const res = await fetch("/api/profile", { headers, cache: "no-store" });
     if (res.status === 401 || res.status === 503) return startPlayer(null);
