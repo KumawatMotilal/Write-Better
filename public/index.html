@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Write Better · English Quest</title>
+
+    <link href="/style.css" rel="stylesheet" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <section id="login">
+      <div class="hero">
+        <div class="eyebrow">Write Better &nbsp; / &nbsp; English Quest</div>
+        <h1>Learn English<br />one win at a time.</h1>
+        <p>
+          Play quick games, fix real messages and keep your progress across
+          devices.
+        </p>
+        <svg
+          viewBox="0 0 540 260"
+          preserveAspectRatio="xMaxYMax meet"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="loginFade">
+              <stop stop-color="#123f3a" />
+              <stop offset=".5" stop-color="#123f3a" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <circle cx="363" cy="114" r="92" fill="#f8cc7a" />
+          <circle cx="363" cy="114" r="79" fill="#ffde98" />
+          <path
+            fill="#94cdb4"
+            d="M0 230L128 97l61 56 60-47 120 95 91-80 90 56v100H0Z"
+          />
+          <path
+            fill="#4d9b86"
+            d="M0 222L177 143l58 39L369 63l100 114 80-34v130H0Z"
+          />
+          <path fill="#fff4d6" d="M304 121l65-58 55 63-44-23-12 16-19-21Z" />
+          <path fill="#226956" d="M0 215Q134 149 261 186T540 157v110H0Z" />
+          <path fill="#113f37" d="M180 260Q310 202 540 211V260Z" />
+          <path
+            d="M219 268Q155 218 279 216T342 179Q278 162 371 139"
+            fill="none"
+            stroke="#f5d79a"
+            stroke-width="6"
+            stroke-linecap="round"
+            stroke-dasharray="5 13"
+          />
+          <path stroke="#fdf1cf" stroke-width="3" d="M369 65V12" />
+          <path fill="#ff865d" d="M370 12l52 12-52 13Z" />
+          <g fill="#123f3a">
+            <path
+              d="M470 219l22-58 21 58ZM425 236l17-52 19 52ZM130 242l19-57 20 57Z"
+            />
+          </g>
+          <g stroke="#fff4d6" stroke-width="3" fill="none">
+            <path d="M175 60q10-4 18 7 5-12 17-13M223 37q8-4 14 5 5-10 14-11" />
+          </g>
+          <path
+            d="M83 102L219 76l-50 69-25-29Z"
+            fill="#ffaf81"
+            stroke="#133f3a"
+            stroke-width="3"
+          />
+          <path
+            d="M144 116l75-40-67 50-15 22Z"
+            fill="#fff5df"
+            stroke="#133f3a"
+            stroke-width="2"
+          />
+          <rect width="120" height="260" fill="url(#loginFade)" />
+        </svg>
+      </div>
+      <form class="card" id="authForm">
+        <h2>Let’s play</h2>
+        <p class="muted">
+          Sign in or create your free player account with an email code.
+        </p>
+        <label for="email">Email address</label>
+        <input
+          class="answer"
+          id="email"
+          type="email"
+          autocomplete="email"
+          required
+          maxlength="254"
+          placeholder="you@example.com"
+        />
+        <div id="codeStep" hidden>
+          <label for="otp">Sign-in code</label>
+          <input
+            class="answer"
+            id="otp"
+            autocomplete="one-time-code"
+            inputmode="numeric"
+            pattern="[0-9]{6,10}"
+            maxlength="10"
+          />
+          <button type="button" id="changeEmail" class="link">
+            Change email or request another code
+          </button>
+        </div>
+        <button id="authSubmit" class="primary">Email me a code →</button>
+        <div id="authMessage" role="status">Checking your session…</div>
+      </form>
+    </section>
+    <header hidden>
+      <div class="logo">
+        <svg width="38" height="38" viewBox="0 0 40 40">
+          <rect width="40" height="40" rx="12" fill="#006957" />
+          <path
+            d="M9 13l5 15 7-13 4 12 7-17"
+            stroke="white"
+            stroke-width="3.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+          />
+          <circle cx="10" cy="9" r="3" fill="#ffb38a" /></svg
+        >Write Better
+      </div>
+      <nav id="nav">
+        <button class="active">Write</button><button>Practice</button
+        ><button>Progress</button><button>Play</button>
+      </nav>
+      <button id="player">My player</button
+      ><button class="outline" id="settings">
+        <span class="dot" id="indicator"></span
+        ><span id="keyLabel">Add NVIDIA key</span>
+      </button>
+    </header>
+    <main hidden>
+      <div class="row" id="savebar" role="status">Loading your player…</div>
+      <section id="game" hidden>
+        <div id="home">
+          <div class="hero">
+            <svg
+              viewBox="0 0 540 260"
+              preserveAspectRatio="xMaxYMax meet"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="fade">
+                  <stop stop-color="#123f3a" />
+                  <stop offset=".5" stop-color="#123f3a" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <circle cx="363" cy="114" r="92" fill="#f8cc7a" />
+              <circle cx="363" cy="114" r="79" fill="#ffde98" />
+              <path
+                fill="#94cdb4"
+                d="M0 230L128 97l61 56 60-47 120 95 91-80 90 56v100H0Z"
+              />
+              <path
+                fill="#4d9b86"
+                d="M0 222L177 143l58 39L369 63l100 114 80-34v130H0Z"
+              />
+              <path
+                fill="#fff4d6"
+                d="M304 121l65-58 55 63-44-23-12 16-19-21Z"
+              />
+              <path fill="#226956" d="M0 215Q134 149 261 186T540 157v110H0Z" />
+              <path fill="#113f37" d="M180 260Q310 202 540 211V260Z" />
+              <path
+                d="M219 268Q155 218 279 216T342 179Q278 162 371 139"
+                fill="none"
+                stroke="#f5d79a"
+                stroke-width="6"
+                stroke-linecap="round"
+                stroke-dasharray="5 13"
+              />
+              <path stroke="#fdf1cf" stroke-width="3" d="M369 65V12" />
+              <path fill="#ff865d" d="M370 12l52 12-52 13Z" />
+              <g fill="#123f3a">
+                <path
+                  d="M470 219l22-58 21 58ZM425 236l17-52 19 52ZM130 242l19-57 20 57Z"
+                />
+              </g>
+              <g stroke="#fff4d6" stroke-width="3" fill="none">
+                <path
+                  d="M175 60q10-4 18 7 5-12 17-13M223 37q8-4 14 5 5-10 14-11"
+                />
+              </g>
+              <path
+                d="M83 102L219 76l-50 69-25-29Z"
+                fill="#ffaf81"
+                stroke="#133f3a"
+                stroke-width="3"
+              />
+              <path
+                d="M144 116l75-40-67 50-15 22Z"
+                fill="#fff5df"
+                stroke="#133f3a"
+                stroke-width="2"
+              />
+              <rect width="120" height="260" fill="url(#fade)" />
+            </svg>
+            <div id="rank" class="eyebrow"></div>
+            <h1 id="welcome"></h1>
+            <p id="mission"></p>
+            <button class="primary space" id="play">
+              Play a quick round →
+            </button>
+          </div>
+          <div id="meters" class="meters"></div>
+          <div class="row">
+            <h2>Choose a game</h2>
+            <small class="push">Up to 5 questions · Free practice</small>
+          </div>
+          <div class="modes" id="modes"></div>
+          <div id="resume"></div>
+          <div class="row">
+            <h2>Your badges</h2>
+            <small id="earned" class="push"></small>
+          </div>
+          <div class="awards" id="awards"></div>
+        </div>
+        <div class="round card" id="round" hidden></div>
+      </section>
+      <dialog id="account">
+        <form id="playerForm">
+          <div class="row">
+            <h2>My player</h2>
+            <button type="button" id="leave" class="push">Close</button>
+          </div>
+          <p id="accountEmail"></p>
+          <label for="nickname">Display name</label
+          ><input id="nickname" class="answer" maxlength="22" required /><label
+            for="goal"
+            >Daily target</label
+          ><select id="goal">
+            <option value="3">3 correct answers</option>
+            <option value="5">5 correct answers</option>
+            <option value="10">10 correct answers</option>
+            <option value="20">20 correct answers</option>
+          </select>
+          <p class="space muted">
+            Your profile, game results and lesson progress sync to your account.
+          </p>
+          <p class="space">
+            <small
+              >Manage writing history in AI settings. API keys stay in
+              memory.</small
+            >
+          </p>
+          <button class="primary space">Save player</button>
+        </form>
+        <div class="row space">
+          <button class="outline" id="chooseFile">Import progress</button
+          ><input id="importFile" type="file" accept=".json" hidden /><button
+            id="logOut"
+            type="button"
+          >
+            Sign out
+          </button>
+        </div>
+        <p role="status" id="accountMsg"></p>
+      </dialog>
+      <h1 id="heading">Write with <em>confidence.</em></h1>
+      <p id="intro" class="muted">
+        Type it your way. Get clear English and learn what changed.
+      </p>
+      <section id="editor">
+        <div id="lesson" class="card space" hidden>
+          <div class="row" id="levels"></div>
+          <div id="task" class="space"></div>
+        </div>
+        <div id="practicePrompt" class="note" hidden></div>
+        <div class="tools" id="tones">
+          <small>Writing style</small><button class="active">Fix only</button
+          ><button>Natural</button><button>Professional</button
+          ><button>Friendly</button>
+        </div>
+        <div class="grid space">
+          <div class="card panel">
+            <div class="row">
+              <h3><label for="draft">Your writing</label></h3>
+              <button class="push muted" id="clear">Clear</button>
+            </div>
+            <textarea
+              id="draft"
+              maxlength="6000"
+              placeholder="Paste a message, email, or anything you want to improve…"
+              spellcheck="true"
+            ></textarea>
+            <div class="row bottom">
+              <small id="count"></small
+              ><button id="check" class="primary push">
+                Fix my English &nbsp; →
+              </button>
+            </div>
+          </div>
+          <div class="card panel">
+            <div class="row">
+              <h3>Improved English</h3>
+              <button id="copy" class="outline push" disabled>Copy text</button>
+            </div>
+            <div class="empty" id="empty">
+              <svg viewBox="0 0 190 105" fill="none" aria-hidden="true">
+                <path
+                  d="M4 87C62 109 84 48 47 58S76 130 126 56"
+                  stroke="#529c86"
+                  stroke-width="2"
+                  stroke-dasharray="5 5"
+                />
+                <path
+                  d="M62 33L176 6 140 81 111 53Z"
+                  fill="#ffb187"
+                  stroke="#19473e"
+                  stroke-width="2.5"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M111 53L176 6 119 61 104 78Z"
+                  fill="#fffdf3"
+                  stroke="#19473e"
+                  stroke-width="2.5"
+                  stroke-linejoin="round"
+                />
+                <path d="M104 78L125 67 119 61Z" fill="#19473e" />
+                <path
+                  d="M45 8v20M35 18h20M167 68v14M160 75h14"
+                  stroke="#00876c"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <h3 id="emptyTitle">Your rewrite will appear here</h3>
+              <p class="muted" id="hint">
+                You’ll see the changes explained in simple English.
+              </p>
+              <button class="link" id="sample">Try an example</button>
+            </div>
+            <div hidden id="output" dir="auto"></div>
+            <div class="row bottom" id="actions" hidden>
+              <small id="resultInfo"></small
+              ><button class="outline push" id="use">Use this version</button>
+            </div>
+          </div>
+        </div>
+        <div role="status" id="status" hidden class="note"></div>
+        <div id="feedback" class="card space" hidden></div>
+        <footer>
+          <span id="privacy"
+            >Checks send your text to NVIDIA. Your key stays in memory.</span
+          ><kbd>Ctrl + Enter to check</kbd>
+        </footer>
+      </section>
+      <section id="stats" hidden>
+        <div class="grid space">
+          <div class="card" id="profile"></div>
+          <div class="card">
+            <h2>Personal coach</h2>
+            <p class="muted space" id="coach"></p>
+            <button class="primary space" id="analyze">
+              Analyze my mistakes
+            </button>
+            <p role="status" id="coachStatus"></p>
+          </div>
+        </div>
+        <div class="card space">
+          <h2>Recent checks</h2>
+          <div id="history"></div>
+        </div>
+        <footer>
+          <button class="outline" id="export">Export progress</button
+          ><button id="reset">Reset progress</button>
+        </footer>
+      </section>
+    </main>
+    <dialog id="modal">
+      <div class="row">
+        <h2>AI settings</h2>
+        <button id="close" class="push" aria-label="Close">✕</button>
+      </div>
+      <div class="row space">
+        <label for="provider">AI provider</label
+        ><select id="provider">
+          <option>NVIDIA</option>
+          <option>OpenAI</option>
+        </select>
+      </div>
+      <p id="nv" class="space muted">
+        Use a
+        <a
+          href="https://build.nvidia.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >NVIDIA Build API key</a
+        >
+        for NVIDIA Nemotron. If unavailable, the app tries Qwen and Gemma on
+        NVIDIA. Free access has usage limits. No OpenAI account needed.
+      </p>
+      <p id="oa" hidden class="space muted">
+        Use an
+        <a
+          href="https://platform.openai.com/api-keys"
+          target="_blank"
+          rel="noopener noreferrer"
+          >OpenAI key</a
+        >
+        for GPT-5.4 mini. API charges apply.
+      </p>
+      <form id="form">
+        <p class="space">
+          <label for="key"><b>API key</b></label>
+        </p>
+        <input
+          type="password"
+          id="key"
+          autocomplete="off"
+          placeholder="Paste your key here"
+        /><small
+          >Used only in this tab until reload. NVIDIA requests pass through this
+          app’s server. OpenAI requests go directly to OpenAI. Your key is never
+          saved.</small
+        >
+        <p class="space">
+          <label
+            ><input type="checkbox" id="remember" /> Save checked writing and
+            coach notes to my account</label
+          >
+        </p>
+        <small
+          >The latest 100 checks are kept when enabled. Game and lesson progress
+          always save. Turn this off to keep writing history only in this
+          tab.</small
+        >
+        <div class="row space">
+          <button type="button" id="forget">Remove key</button
+          ><button type="submit" class="primary push">Save settings</button>
+        </div>
+      </form>
+    </dialog>
+    <footer id="credit">
+      <a
+        target="_blank"
+        rel="noopener noreferrer"
+        href="https://www.linkedin.com/in/kumawat-motilal-98109b220/"
+        ><img
+          src="/kumawat-motilal.png"
+          alt="Kumawat Motilal"
+          width="52"
+          height="52"
+        /><span><small>Developed by</small><b>Kumawat Motilal</b></span
+        ><strong aria-label="LinkedIn">in</strong></a
+      >
+    </footer>
+  </body>
+</html>
