@@ -2,6 +2,10 @@
 
 A writing coach and four English practice games. Play immediately as a guest, or sign in with an email address and password for cloud saves. It includes the ten lessons, XP, badges, saved rounds, daily goals and optional writing history.
 
+## Signed in but cloud sync is paused
+
+Run [supabase/schema.sql](supabase/schema.sql) in the SQL Editor of the project matching SUPABASE_URL. It creates the progress table if missing, restores per-user permissions and reloads the API schema. Check that the Data API exposes the public schema and that the Vercel publishable key belongs to this project. Retry sync. A failed read keeps the verified account active with a separate browser save. An empty account receives that save on reconnection. Existing cloud progress always wins and the browser copy can be downloaded for manual import. Export before clearing site data.
+
 ## Update an existing deployment
 
 1. Run [supabase/usage.sql](supabase/usage.sql) in the Supabase SQL Editor after the original schema. It adds private daily counters and server-only RPCs. Existing players stay intact.

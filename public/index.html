@@ -221,6 +221,16 @@
         </button>
         <div class="row" id="savebar" role="status">Loading your player…</div>
       </div>
+      <aside id="syncNotice" class="coachbox" hidden>
+        <strong id="syncTitle">Signed in · Cloud sync paused</strong>
+        <p id="syncDetail"></p>
+        <div class="row space">
+          <button class="outline" id="syncRetry">Retry sync</button
+          ><button class="outline" id="downloadLocal">
+            Download browser copy</button
+          ><button id="dismissSync" hidden>Dismiss</button>
+        </div>
+      </aside>
       <section id="talk" hidden aria-labelledby="talkTitle">
         <div class="coachHero">
           <svg

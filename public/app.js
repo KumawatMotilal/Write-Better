@@ -133,7 +133,7 @@ function snapshot() {
 function save() {
   if (!loaded || conflict) return;
   const player = snapshot();
-  if (guest) return saveGuest(player);
+  if (guest || localOnly) return saveLocal(player);
   saving++;
   saveStatus("Saving…");
   queue = queue
@@ -159,7 +159,9 @@ function save() {
         throw Error(
           res.status === 400
             ? "Save blocked. Remove any private API keys from your writing."
-            : "Progress not saved. Export a backup from Progress and sign in again.",
+            : res.status === 401
+              ? "Session expired. Export a backup before signing in again."
+              : "Cloud save failed. Export a backup from Progress before reloading.",
         );
       revision = (await res.json()).revision;
       if (saving === 1) saveStatus("✓ Progress synced");
@@ -379,28 +381,32 @@ $("importFile").onchange = async (e) => {
 const guestStorage = "quest-guest-v1";
 let quotaTimer,
   guest = false;
-function saveGuest(player) {
+let localOnly = false;
+const localKey = () => (guest ? guestStorage : "quest-pending-v1:" + accountId);
+function saveLocal(player) {
   try {
-    const prev = JSON.parse(localStorage.getItem(guestStorage) || "null");
+    const prev = JSON.parse(localStorage.getItem(localKey()) || "null");
     if ((prev?.revision || 0) !== revision) {
       conflict = true;
-      saveStatus(
-        "Guest progress changed in another tab. Reload to continue.",
-        true,
-      );
+      saveStatus("Progress changed in another tab. Reload to continue.", true);
       return;
     }
     if (/\b(?:nvapi-|sk-)[\w-]{20,}/.test(JSON.stringify(player)))
       throw Error();
     localStorage.setItem(
-      guestStorage,
+      localKey(),
       JSON.stringify({ revision: revision + 1, player }),
     );
     revision++;
-    saveStatus("Guest · Saved in this browser");
+    saveStatus(
+      guest
+        ? "Guest · Saved in this browser"
+        : "Signed in · Saved in this browser",
+      localOnly,
+    );
   } catch {
     saveStatus(
-      "Guest progress not saved. Check browser storage and remove private keys from your writing.",
+      "Progress not saved. Check browser storage and remove private keys from your writing.",
       true,
     );
   }
@@ -457,7 +463,7 @@ function updateAI() {
     provider +
     ". " +
     (persist
-      ? guest
+      ? guest || localOnly
         ? "History saved in this browser."
         : "History saved to your account."
       : "History stays in this tab.");
@@ -503,13 +509,57 @@ async function boot() {
 }
 async function startPlayer(cloud) {
   guest = !cloud;
-  let local;
-  try {
-    local = JSON.parse(localStorage.getItem(guestStorage));
-  } catch {}
-  let saved = cloud || local || { revision: 0 };
-  revision = saved.revision;
   accountId = cloud?.id || "";
+  localOnly = !!cloud?.syncIssue;
+  let local, pending;
+  try {
+    if (!guest) pending = JSON.parse(localStorage.getItem(localKey()));
+    if (!localOnly) local = JSON.parse(localStorage.getItem(guestStorage));
+  } catch {}
+  if (
+    !pending?.player?.game ||
+    !Array.isArray(pending.player.checks) ||
+    !pending.player.passed ||
+    !Number.isSafeInteger(pending.revision)
+  )
+    pending = null;
+  const restorePending =
+    !!pending && !localOnly && cloud?.revision === 0 && !cloud.player;
+  let saved = localOnly ? pending : cloud || local;
+  saved ??= { revision: 0 };
+  revision = saved.revision;
+  if (localOnly || pending) {
+    $("syncNotice").hidden = false;
+    $("syncRetry").hidden = !localOnly;
+    $("syncRetry").onclick = () => location.reload();
+    $("downloadLocal").onclick = () =>
+      downloadProgress(
+        localOnly ? data : pending.player,
+        "english-browser-copy.json",
+      );
+    if (localOnly) {
+      const hint =
+        {
+          schema: "The progress table or columns are missing.",
+          permissions: "Database access is blocked.",
+          invalid: "Your cloud save needs repair.",
+        }[cloud.syncIssue] || "The progress service is unavailable.";
+      $("syncDetail").textContent =
+        hint +
+        " Progress stays in this browser until sync returns. Retry to check again. Your cloud save is unchanged.";
+    } else {
+      $("dismissSync").hidden = false;
+      $("dismissSync").onclick = () => {
+        $("syncNotice").hidden = true;
+      };
+      $("syncTitle").textContent =
+        "Cloud connected · Separate browser copy available";
+      $("syncDetail").textContent =
+        "Your browser copy has " +
+        pending.player.game.xp +
+        " XP. Download it and use My account → Import progress if you want to replace your cloud progress. Export your current progress first.";
+    }
+  }
   $("accountEmail").textContent = cloud?.email || "Guest · This browser only";
   $("signIn").hidden = !guest;
   $("logOut").hidden = guest;
@@ -526,11 +576,16 @@ async function startPlayer(cloud) {
   };
   $("saveInfo").textContent = guest
     ? "Guest progress stays in this browser. Export a backup before clearing site data. Sign in for cloud saves."
-    : "Game results and lesson progress sync to your account.";
-  $("historyWhere").textContent = guest ? "in this browser" : "to my account";
-  let playerData = saved.player;
+    : localOnly
+      ? "Signed in. Save a backup before clearing this browser. Cloud sync is paused."
+      : "Game results and lesson progress sync to your account.";
+  $("historyWhere").textContent =
+    guest || localOnly ? "in this browser" : "to my account";
+  let playerData = restorePending ? pending.player : saved.player;
   if (
     cloud &&
+    !localOnly &&
+    !pending &&
     !playerData &&
     local?.player &&
     (local.player.game.tries ||
@@ -549,13 +604,24 @@ async function startPlayer(cloud) {
     provider = data.provider === "OpenAI" ? "OpenAI" : "NVIDIA";
     data.game = { ...newGame(), ...data.game };
   }
-  if (!saved.player && cloud?.name) game().name = cloud.name;
+  if (!restorePending && !saved.player && cloud?.name) game().name = cloud.name;
   restoreKey(cloud);
   if (!game().writing) data.checks.forEach(trackWriting);
   level = next();
   loaded = true;
-  if (!saved.player && !guest) await save();
-  else saveStatus(guest ? "Guest · This browser only" : "✓ Progress synced");
+  if (localOnly) saveStatus("Signed in · Browser only", true);
+  else if (!saved.player && !guest) {
+    await save();
+    // Only retire the exact backup that we successfully inserted into an empty account.
+    if (restorePending && revision === 1) {
+      try {
+        if (localStorage.getItem(localKey()) === JSON.stringify(pending)) {
+          localStorage.removeItem(localKey());
+          $("syncNotice").hidden = true;
+        }
+      } catch {}
+    }
+  } else saveStatus(guest ? "Guest · This browser only" : "✓ Progress synced");
   login.hidden = true;
   document.querySelector("main").hidden = false;
   document.querySelector("header").hidden = false;
@@ -1463,15 +1529,16 @@ $("analyze").onclick = async () => {
     loading(false);
   }
 };
-$("export").onclick = () => {
+$("export").onclick = () => downloadProgress(data, "english-progress.json");
+function downloadProgress(progress, filename) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
+    new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" }),
   );
-  a.download = "english-progress.json";
+  a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
+}
 $("reset").onclick = () => {
   if (
     confirm("Reset all XP, badges, game progress, writing history and lessons?")

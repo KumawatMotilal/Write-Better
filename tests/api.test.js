@@ -270,3 +270,56 @@ for (const provider of ["NVIDIA", "OpenAI"])
       assert.equal((await ask()).status, 409);
     },
   );
+
+test("progress outages never erase the verified identity or mark cloud progress empty", async (t) => {
+  let result;
+  mock(t, async (url) => {
+    if (url.includes("grant_type=refresh_token"))
+      return Response.json({
+        user,
+        access_token: "updated",
+        refresh_token: "next",
+      });
+    return result();
+  });
+  for (const [issue, fn] of [
+    [
+      "schema",
+      () =>
+        Response.json(
+          { code: "PGRST205", message: "private details" },
+          { status: 404 },
+        ),
+    ],
+    ["permissions", () => Response.json({ code: "42501" }, { status: 403 })],
+    [
+      "unavailable",
+      () => {
+        throw Error("timeout");
+      },
+    ],
+    ["unavailable", () => new Response("bad gateway", { status: 502 })],
+    ["invalid", () => Response.json([{ revision: 1, player: null }])],
+  ]) {
+    result = fn;
+    const r = await profile.fetch(
+      request(undefined, { cookie: "eq_refresh=old" }),
+    );
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.getSetCookie().length, 2);
+    const body = await r.json();
+    assert.equal(body.id, user.id);
+    assert.equal(body.syncIssue, issue);
+    assert.ok(!("revision" in body));
+    assert.ok(!("player" in body));
+    assert.ok(!JSON.stringify(body).includes("private details"));
+  }
+});
+test("an empty verified profile is different from a failed lookup", async (t) => {
+  mock(t, async (url) => Response.json(url.endsWith("/user") ? user : []));
+  const r = await profile.fetch(request(undefined, { cookie }));
+  const body = await r.json();
+  assert.equal(body.revision, 0);
+  assert.equal(body.player, null);
+  assert.equal(body.syncIssue, undefined);
+});

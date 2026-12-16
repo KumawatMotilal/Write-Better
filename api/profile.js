@@ -14,14 +14,7 @@ export default {
       const table = "/rest/v1/quest_players";
       const own = table + "?user_id=eq." + encodeURIComponent(user.id);
       if (req.method === "GET") {
-        const rows = await supabase(own + "&select=player,revision", token);
-        if (!rows.ok)
-          return reply(
-            { error: "Cannot load progress. Check the Supabase schema." },
-            502,
-          );
-        const [row] = await rows.json();
-        return reply({
+        const identity = {
           id: user.id,
           email: user.email,
           name:
@@ -30,9 +23,43 @@ export default {
               : "",
           ...keyInfo(user),
           admin: isAdmin(user),
-          revision: row?.revision || 0,
-          player: row?.player || null,
-        });
+        };
+        // A verified session is independent of PostgREST availability. Never
+        // present a failed lookup as a new, empty cloud save.
+        const offline = (reason) => reply({ ...identity, syncIssue: reason });
+        try {
+          const rows = await supabase(own + "&select=player,revision", token);
+          if (!rows.ok) {
+            const error = await rows.json().catch(() => null);
+            const code = error?.code;
+            if (["PGRST205", "42P01", "PGRST204", "42703"].includes(code))
+              return offline("schema");
+            if (code === "42501" || rows.status === 403)
+              return offline("permissions");
+            return offline("unavailable");
+          }
+          const result = await rows.json();
+          if (!Array.isArray(result) || result.length > 1)
+            return offline("unavailable");
+          if (!result.length)
+            return reply({ ...identity, revision: 0, player: null });
+          const row = result[0];
+          if (
+            !Number.isSafeInteger(row?.revision) ||
+            row.revision < 1 ||
+            typeof row.player?.game?.name !== "string" ||
+            !Array.isArray(row.player.checks) ||
+            !row.player.passed
+          )
+            return offline("invalid");
+          return reply({
+            ...identity,
+            revision: row.revision,
+            player: row.player,
+          });
+        } catch {
+          return offline("unavailable");
+        }
       }
       const body = await req.json();
       const { id, revision, player } = body;
