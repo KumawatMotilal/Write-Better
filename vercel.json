@@ -47,6 +47,10 @@
     {
       "source": "/english-spelling-practice",
       "destination": "/english-spelling-practice.html"
+    },
+    {
+      "source": "/guide",
+      "destination": "/guide.html"
     }
   ],
   "redirects": [
@@ -68,6 +72,11 @@
     {
       "source": "/index.html",
       "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/guide.html",
+      "destination": "/guide",
       "permanent": true
     }
   ]

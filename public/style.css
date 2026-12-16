@@ -1487,3 +1487,106 @@ details[open] {
     max-width: 100%;
   }
 }
+
+.guideLink,
+.manual .jump a {
+  font-weight: 600;
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+.manual .logo {
+  text-decoration: none;
+  color: inherit;
+}
+.manual .primary {
+  display: inline-block;
+  text-decoration: none;
+  border-radius: 11px;
+  font-weight: 600;
+}
+.manual .hero {
+  margin: 25px 0 15px;
+}
+.manual .hero h1 {
+  max-width: none;
+}
+.manual .hero p {
+  max-width: 640px;
+  font-size: 18px;
+}
+.jump {
+  gap: 10px 20px;
+  padding: 12px 0;
+}
+.walk {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5%;
+  border-bottom: 1px solid var(--line);
+  padding: 45px 0;
+  scroll-margin-top: 12px;
+}
+.walk h2 {
+  font-size: 34px;
+  margin: 10px 0 16px;
+}
+.walk ol {
+  padding-left: 22px;
+}
+.walk li {
+  margin: 12px 0;
+}
+.walk li::marker {
+  color: var(--teal);
+  font-weight: bold;
+}
+.walk figure {
+  margin: 0;
+  min-width: 0;
+}
+.walk figure a {
+  display: block;
+  text-align: center;
+  font-size: 14px;
+}
+.walk img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 22px #143d3612;
+  margin-bottom: 10px;
+}
+.manual #help {
+  margin: 32px 0;
+}
+.manual #help p {
+  max-width: 80ch;
+}
+@media (max-width: 760px) {
+  .walk {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding: 28px 0;
+  }
+  .manual .hero {
+    padding: 22px;
+  }
+  .manual .hero h1 {
+    font-size: 37px;
+  }
+  .manual .logo {
+    width: auto;
+  }
+  .manual .primary {
+    font-size: 14px;
+  }
+  .walk h2 {
+    font-size: 28px;
+  }
+  .guideLink {
+    font-size: 12px;
+  }
+}

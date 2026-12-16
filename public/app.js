@@ -545,6 +545,17 @@ async function startPlayer(cloud) {
   document.body.classList.remove("starting");
   go(3);
   activate("tones", 0);
+  const guidePage = [
+    "#write",
+    "#practice",
+    "#progress",
+    null,
+    "#speak",
+  ].indexOf(location.hash);
+  if (guidePage >= 0) {
+    history.replaceState(null, "", location.pathname + location.search);
+    go(guidePage);
+  }
   const requestedMode = ["#grammar", "#spelling", "#sentences"].indexOf(
     location.hash,
   );

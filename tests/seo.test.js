@@ -10,7 +10,7 @@ const sitemap = [...read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g)].map(
 
 test("sitemap, robots and canonical URLs agree", () => {
   assert.ok(read("robots.txt").includes("Sitemap: " + domain + "sitemap.xml"));
-  assert.equal(new Set(sitemap).size, 4);
+  assert.equal(new Set(sitemap).size, 5);
   const titles = new Set(),
     descriptions = new Set();
   for (const url of sitemap) {
@@ -30,6 +30,20 @@ test("sitemap, robots and canonical URLs agree", () => {
     assert.ok(html.includes("<main>"));
     if (slug) {
       assert.ok(read("index.html").includes('href="/' + slug + '"'));
+      if (slug === "guide") {
+        for (const name of [
+          "play",
+          "story",
+          "write",
+          "speak",
+          "practice",
+          "progress",
+        ]) {
+          assert.ok(html.includes('src="/screens/' + name + '.png"'));
+          assert.ok(read("screens/" + name + ".png").length > 1000);
+        }
+        continue;
+      }
       assert.equal(html.match(/<details>/g).length, 6);
       assert.match(html, /href="\/#(grammar|spelling|sentences)"/);
     }
