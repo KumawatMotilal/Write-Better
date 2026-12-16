@@ -1548,6 +1548,246 @@ const order = [
   ["I enjoy playing games", "After “enjoy”, use the -ing form."],
 ];
 
+// City Stories, Word Pairs and the daily mixed round share the existing save and scoring flow.
+function scene(n) {
+  const windows = (x, y, count, w = 15) =>
+    Array.from(
+      { length: count },
+      (_, i) =>
+        `<rect x="${x + i * (w + 8)}" y="${y}" width="${w}" height="14" rx="2" fill="#22565b"/><path d="M${x + 3 + i * (w + 8)} ${y + 8}l5 -5" stroke="#9cd5ce" stroke-width="2"/>`,
+    ).join("");
+  const art = [
+    `<path d="M44 91V36H136V91" fill="#f7af76"/><rect x="77" y="20" width="26" height="19" rx="4" fill="#19463f"/><path d="M84 26h11v4q-5 8-11 0ZM95 27q8 1 0 5" fill="#fff1c5" stroke="#fff1c5"/><path d="M87 17q-5-5 0-9M94 17q-5-5 0-9" stroke="white" fill="none" stroke-width="2"/><rect x="53" y="60" width="38" height="24" rx="3" fill="#25575b"/><path d="M72 60v24M53 72h38" stroke="#ffd89b" stroke-width="2"/><rect x="102" y="60" width="23" height="31" rx="2" fill="#28675f"/><circle cx="107" cy="76" r="2" fill="#f9d66d"/><path d="M44 36h92l7 15H37Z" fill="#fff4d6"/>${Array.from({ length: 5 }, (_, i) => `<path d="M${44 + i * 20} 36h10l1 15q-7 10-13 0Z" fill="#dc5f41"/>`).join("")}`,
+    `<path d="M34 88V38h112v50" fill="#edbb70"/><path d="M25 41l65-29 65 29Z" fill="#236c69"/><circle cx="90" cy="30" r="11" fill="#fff9e7" stroke="#123f3a" stroke-width="2"/><path d="M90 23v7l5 3" stroke="#123f3a" stroke-width="2" fill="none"/><rect x="45" y="46" width="90" height="43" rx="12" fill="#204d55"/><rect x="16" y="57" width="112" height="30" rx="10" fill="#fffbdf"/>${windows(23, 61, 5, 13)}<path d="M17 79h110" stroke="#ec724b" stroke-width="5"/><circle cx="37" cy="87" r="5" fill="#153a43"/><circle cx="108" cy="87" r="5" fill="#153a43"/>`,
+    `<path d="M50 91V23h56v68" fill="#397e80"/><path d="M57 23V14h42v9M78 14V5" stroke="#20474c" stroke-width="3" fill="#26555c"/>${[28, 47, 66].map((y) => windows(55, y, 3, 10)).join("")}<rect x="91" y="39" width="48" height="52" fill="#ffb280"/>${windows(96, 45, 2)}<path d="M104 91V69h22v22" fill="#17434a"/><path d="M87 39h56" stroke="#fff1c5" stroke-width="5"/>`,
+    `<path d="M39 89V41h101v48" fill="#865038"/><rect x="45" y="48" width="89" height="33" fill="#254b3d"/><path d="M30 45l14-25h89l17 25Z" fill="#fff5d8"/>${[0, 1, 2, 3, 4].map((i) => `<path d="M${44 + 20 * i} 20h10l${i * 3 - 9} 25q-7 12-14 0Z" fill="#e57454"/>`).join("")}${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<circle cx="${49 + i * 11}" cy="${65 - (i % 2) * 4}" r="7" fill="${["#f69e34", "#d85535", "#89b853"][i % 3]}"/>`).join("")}<path d="M34 70h112v21H34z" fill="#d69758"/><path d="M34 76h112m-112 8h112" stroke="#a96c39" stroke-width="2"/>`,
+    `<path d="M25 58V11m130 47V11M25 15Q90 55 155 15" fill="none" stroke="#243d50" stroke-width="2"/>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<circle cx="${30 + 20 * i}" cy="${39 - (i - 3) ** 2 * 2}" r="4" fill="#fff8a4"/>`).join("")}<rect x="22" y="77" width="136" height="15" rx="2" fill="#2c4553"/><path d="M63 57h54M90 57v20M52 49v15h16v13M128 49v15h-16v13" stroke="#6a3546" stroke-width="5" fill="none"/><path d="M85 46h10l-2 10h-6Z" fill="#fff2bd"/>`,
+  ];
+  return `<svg viewBox="0 0 180 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="180" height="100" fill="${["#ffe3bb", "#cde9ed", "#c9e2fa", "#fce4a7", "#c2b6e6"][n]}"/><circle cx="143" cy="23" r="15" fill="#fff2b8"/><path d="M0 82V45h22V31h15v43h110V55h14V40h19v60H0" fill="#315361" opacity=".13"/><path d="M0 85H180V100H0Z" fill="#90bca2"/>${art[n]}<g fill="#27836a"><circle cx="14" cy="68" r="11"/><circle cx="166" cy="69" r="10"/></g><path d="M14 70v22m152-22v22" stroke="#30534a" stroke-width="3"/><path d="M4 92h172" stroke="#214b4c" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
+function storyItem(i) {
+  const chapter = Math.floor(i / 5);
+  const [q, a, b, c, why, hint] = Quest.stories[chapter][4][i % 5];
+  return {
+    id: "5-" + i,
+    kind: 5,
+    chapter,
+    q,
+    a,
+    why,
+    hint,
+    options: shuffle([a, b, c]),
+  };
+}
+function chapterScore(i) {
+  return game().chapters?.[i] || 0;
+}
+function renderCity() {
+  const g = game(),
+    map = $("cityMap");
+  map.replaceChildren();
+  const stars = Quest.stories.reduce(
+    (n, _, i) => n + Quest.stars(chapterScore(i)),
+    0,
+  );
+  $("cityScore").textContent = stars + " / 15 ★";
+  Quest.stories.forEach(([name, title], i) => {
+    const locked = i > 0 && chapterScore(i - 1) < 3,
+      score = chapterScore(i);
+    const b = add(
+      map,
+      "button",
+      "",
+      "stop" + (score >= 3 ? " won" : "") + (locked ? " shut" : ""),
+    );
+    const art = add(b, "div", "", "scene");
+    art.innerHTML = scene(i);
+    add(b, "b", i + 1 + ". " + name);
+    add(b, "small", locked ? "Pass " + Quest.stories[i - 1][0] : title);
+    const n = Quest.stars(score);
+    add(
+      b,
+      "span",
+      locked
+        ? "Locked"
+        : g.round?.chapter === i
+          ? "Continue →"
+          : score
+            ? "★".repeat(n) + "☆".repeat(3) + " · " + score + "/5"
+            : "Play story →",
+    );
+    b.disabled = locked;
+    b.onclick = () => start(5, i);
+  });
+  $("city").hidden = false;
+  const daily = g.dailyWin === day();
+  $("daily").textContent =
+    g.round?.mode === 7
+      ? "Resume daily mix →"
+      : daily
+        ? "✓ Daily mix · Play again"
+        : "Daily mix · +25 XP";
+  $("daily").onclick = () => start(7);
+}
+function startPairs() {
+  const g = game();
+  const ids = shuffle(Quest.words.map((_, i) => i))
+    .sort(
+      (a, b) =>
+        (g.wordsSeen || []).includes(a) - (g.wordsSeen || []).includes(b),
+    )
+    .slice(0, 5);
+  g.round = {
+    mode: 6,
+    title: "Word pairs",
+    items: ids,
+    i: 0,
+    xp: 0,
+    hits: 0,
+    matched: [],
+    slips: [],
+    left: shuffle(ids),
+    right: shuffle(ids),
+    combo: 0,
+  };
+  save();
+  showRound();
+}
+function drawPairs(d, r, g) {
+  const hd = add(d, "div", "", "row");
+  add(hd, "b", "Word pairs");
+  add(hd, "small", r.matched.length + " / 5 · +" + r.xp + " XP");
+  add(hd, "button", "Exit round", "outline push").onclick = showHome;
+  if (r.matched.length === 5) {
+    const score = add(d, "div", "", "finish burst");
+    add(score, "h2", "All five matched!");
+    add(score, "p", r.hits + " first tries · +" + r.xp + " XP");
+    add(
+      score,
+      "p",
+      "Read each example aloud, then try using the word in a new sentence.",
+      "muted",
+    );
+    for (const id of r.items) {
+      const [word, , line] = Quest.words[id];
+      const row = add(d, "div", "", "pairExample");
+      add(row, "b", word);
+      add(row, "span", line);
+    }
+    add(d, "button", "New words →", "primary space").onclick = () => {
+      g.round = null;
+      startPairs();
+    };
+    add(d, "button", "Back to games").onclick = () => {
+      g.round = null;
+      save();
+      showHome();
+    };
+    return;
+  }
+  add(d, "h2", "Match each word to its meaning.");
+  const grid = add(d, "div", "", "pairGrid"),
+    sides = [add(grid, "div", ""), add(grid, "div", "")],
+    selection = [null, null];
+  const tip = add(d, "div", "", "pairTip");
+  tip.setAttribute("role", "status");
+  tip.textContent =
+    r.note || "Choose a word and its meaning. You can start on either side.";
+  const controls = [new Map(), new Map()];
+  [r.left, r.right].forEach((ids, col) =>
+    ids.forEach((id) => {
+      const b = add(sides[col], "button", Quest.words[id][col], "pairBtn");
+      controls[col].set(id, b);
+      b.disabled = r.matched.includes(id);
+      b.setAttribute("aria-pressed", "false");
+      b.onclick = () => {
+        if (r !== g.round || b.disabled) return;
+        const prev = selection[col];
+        if (prev !== null)
+          controls[col].get(prev).setAttribute("aria-pressed", "false");
+        selection[col] = prev === id ? null : id;
+        b.setAttribute("aria-pressed", String(selection[col] !== null));
+        if (selection.includes(null)) return;
+        const [word, meaning] = selection;
+        if (word !== meaning) {
+          r.combo = 0;
+          if (!r.slips.includes(word)) r.slips.push(word);
+          r.note = "Try again. Use this clue: " + Quest.words[word][2];
+          tip.textContent = r.note;
+          tip.classList.add("retry");
+          selection.forEach((v, k) =>
+            controls[k].get(v).setAttribute("aria-pressed", "false"),
+          );
+          selection.fill(null);
+          save();
+          return;
+        }
+        r.matched.push(word);
+        r.i = r.matched.length - 1;
+        const clean = !r.slips.includes(word);
+        if (clean) r.hits++;
+        r.combo = clean ? r.combo + 1 : 0;
+        const gain = clean ? 10 : 5;
+        g.tries++;
+        if (clean) g.correct++;
+        g.days[day()] = (g.days[day()] || 0) + 1;
+        g.best = Math.max(g.best || 0, streak());
+        g.xp += gain;
+        r.xp += gain;
+        g.pairs = (g.pairs || 0) + 1;
+        g.wordsSeen = [
+          ...(g.wordsSeen || []).filter((v) => v !== word),
+          word,
+        ].slice(-20);
+        r.note = "+" + gain + " XP · " + Quest.words[word][2];
+        if (r.matched.length === 5) {
+          g.wins++;
+          if (r.hits === 5) g.perfect++;
+          if (!g.modes.includes(6)) g.modes.push(6);
+        }
+        save();
+        player();
+        showRound();
+        celebrate(d, r.matched.length === 5 ? 22 : 6);
+      };
+    }),
+  );
+}
+function celebrate(d, count) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const burst = add(d, "div", "", "sparkles");
+  burst.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < count; i++) {
+    const bit = add(burst, "i", "");
+    bit.style.left = 5 + Math.random() * 90 + "%";
+    bit.style.background = ["#f8b745", "#20a889", "#ff845e", "#8c76cd"][i % 4];
+    bit.style.animationDelay = Math.random() * 0.23 + "s";
+  }
+  setTimeout(() => burst.remove(), 1400);
+}
+function dailyItems() {
+  const ids = [bank, spell, order].flatMap((group, k) =>
+    group.map((_, i) => k + "-" + i),
+  );
+  const g = game();
+  if (g.dailyDeck?.date !== day())
+    g.dailyDeck = { date: day(), ids: Quest.daily(day(), g.missed, ids) };
+  return g.dailyDeck.ids.map((id) => item(...id.split("-").map(Number)));
+}
+function roundBonus(r, g) {
+  if (r.mode === 5) {
+    g.chapters ??= {};
+    const old = chapterScore(r.chapter);
+    g.chapters[r.chapter] = Math.max(old, r.hits);
+    return 10 * Math.max(0, Quest.stars(r.hits) - Quest.stars(old));
+  }
+  if (r.mode === 7 && r.hits >= 3 && g.dailyWin !== day() && r.date === day()) {
+    g.dailyWin = day();
+    return 25;
+  }
+  return 0;
+}
+
 const games = [
   ["A+", "Grammar dash", "Pick the missing word."],
   ["Aa", "Spelling rescue", "Type the correct spelling."],
@@ -1652,9 +1892,11 @@ function showHome() {
     ? "Continue round →"
     : g.missed.length
       ? "Retry missed questions →"
-      : "Play a quick round →";
+      : !g.tries
+        ? "Start the café story →"
+        : "Play a quick round →";
   $("play").onclick = () =>
-    g.round ? showRound() : start(g.missed.length ? 4 : 0);
+    g.round ? showRound() : start(g.missed.length ? 4 : !g.tries ? 5 : 0);
   $("meters").replaceChildren();
   meter(
     g.xp + " XP",
@@ -1667,6 +1909,7 @@ function showHome() {
     "Practice streak · 7-day target",
     streak() / 7,
   );
+  renderCity();
   $("modes").replaceChildren();
   games.forEach(([symbol, title, desc], i) => {
     const b = add($("modes"), "button", "", "mode");
@@ -1684,6 +1927,12 @@ function showHome() {
     );
     b.onclick = () => start(i);
   });
+  const pair = add($("modes"), "button", "", "mode");
+  add(pair, "div", "⇄", "icon");
+  add(pair, "b", "Word pairs");
+  add(pair, "small", "Match words to meanings.");
+  add(pair, "span", g.round?.mode === 6 ? "Continue →" : "Play →");
+  pair.onclick = () => start(6);
   const r = $("resume");
   r.replaceChildren();
   if (g.round) {
@@ -1693,7 +1942,7 @@ function showHome() {
       "Continue " +
         g.round.title +
         " · " +
-        (g.round.i + 1) +
+        (g.round.mode === 6 ? g.round.matched.length : g.round.i + 1) +
         " of " +
         g.round.items.length,
       "outline",
@@ -1709,6 +1958,10 @@ function showHome() {
     ["✎", "Writer", "Pass a lesson", Object.keys(data.passed).length > 0],
     ["☀", "On a roll", "3-day streak", g.best >= 3],
     ["♛", "Word master", "500 XP", g.xp >= 500],
+    ["☕", "First stop", "Pass the café", chapterScore(0) >= 3],
+    ["✦", "City guide", "Pass all 5 stories", chapterScore(4) >= 3],
+    ["⇄", "Word collector", "Match 25 pairs", g.pairs >= 25],
+    ["☀", "Daily winner", "Beat a daily mix", !!g.dailyWin],
   ];
   $("earned").textContent =
     badges.filter((x) => x[3]).length + " / " + badges.length + " unlocked";
@@ -1721,6 +1974,7 @@ function showHome() {
   }
 }
 function item(mode, i) {
+  if (mode === 5) return storyItem(i);
   const [q, a, b, c, why] = [bank, spell, order][mode][i],
     id = mode + "-" + i;
   if (mode === 0)
@@ -1738,9 +1992,15 @@ function item(mode, i) {
     tiles,
   };
 }
-function start(mode) {
+function start(mode, chapter = 0) {
   const g = game();
-  if (g.round?.mode === mode) return showRound();
+  if (mode === 5 && chapter > 0 && chapterScore(chapter - 1) < 3) return;
+  if (
+    g.round?.mode === mode &&
+    (mode !== 5 || g.round.chapter === chapter) &&
+    (mode !== 7 || g.round.date === day())
+  )
+    return showRound();
   if (mode === 3 && !personal().length) {
     go(0);
     notice(
@@ -1751,7 +2011,11 @@ function start(mode) {
   if (g.round && !confirm("Start a new round? You keep the XP you earned."))
     return;
   let items;
-  if (mode === 3) items = shuffle(personal()).slice(0, 5);
+  if (mode === 6) return startPairs();
+  if (mode === 5)
+    items = Array.from({ length: 5 }, (_, i) => storyItem(chapter * 5 + i));
+  else if (mode === 7) items = dailyItems();
+  else if (mode === 3) items = shuffle(personal()).slice(0, 5);
   else if (mode === 4)
     items = g.missed
       .slice(0, 5)
@@ -1763,7 +2027,14 @@ function start(mode) {
   if (!items.length) return showHome();
   g.round = {
     mode,
-    title: games[mode]?.[1] || "Second chance",
+    chapter: mode === 5 ? chapter : undefined,
+    date: day(),
+    title:
+      mode === 5
+        ? Quest.stories[chapter][0] + " · City Stories"
+        : mode === 7
+          ? "Daily mix"
+          : games[mode]?.[1] || "Second chance",
     items,
     i: 0,
     hits: 0,
@@ -1779,6 +2050,61 @@ function renderGame() {
   if (game().round) showRound();
   else showHome();
 }
+function memoryPractice(d, r, x) {
+  const a = r.answer;
+  if (a.typed) {
+    add(d, "p", "✓ Typed from memory · +5 XP", "combo");
+    return;
+  }
+  add(d, "button", "Type from memory · +5 XP", "outline space").onclick =
+    () => {
+      d.querySelectorAll(
+        ".choice,.feedback,.storyHint,.primary,button.outline.space",
+      ).forEach((el) => (el.hidden = true));
+      const f = add(d, "form", "", "space");
+      add(f, "label", "Type the reply you just learned.").htmlFor = "recall";
+      const field = add(f, "input", "", "answer");
+      field.id = "recall";
+      field.autocomplete = "off";
+      field.spellcheck = false;
+      field.required = true;
+      const note = add(f, "p", "", "space");
+      note.setAttribute("role", "status");
+      add(f, "button", "Check my reply", "primary space");
+      const back = add(f, "button", "Show answer");
+      back.type = "button";
+      back.onclick = showRound;
+      field.focus();
+      f.onsubmit = (e) => {
+        e.preventDefault();
+        if (a.typed || game().round !== r || r.answer !== a) return;
+        const clean = (t) => t.trim().replaceAll("’", "'").replace(/\s+/g, " ");
+        const goal = clean(x.a),
+          attempt = clean(field.value);
+        if (attempt !== goal) {
+          const index = goal
+            .split(" ")
+            .findIndex((w, i) => w !== attempt.split(" ")[i]);
+          note.textContent =
+            index < 0
+              ? "Check for extra words at the end."
+              : "Check word " +
+                (index + 1) +
+                ". It starts with “" +
+                goal.split(" ")[index][0] +
+                "”. Remember capitals and punctuation.";
+          return;
+        }
+        a.typed = true;
+        r.xp += 5;
+        game().xp += 5;
+        save();
+        player();
+        showRound();
+        celebrate(d, 10);
+      };
+    };
+}
 function showRound() {
   const g = game(),
     r = g.round,
@@ -1786,6 +2112,8 @@ function showRound() {
   $("home").hidden = true;
   d.hidden = false;
   d.replaceChildren();
+  if (d.getBoundingClientRect().top < -10) d.scrollIntoView({ block: "start" });
+  if (r.mode === 6) return drawPairs(d, r, g);
   const head = add(d, "div", "", "row");
   add(head, "b", r.title);
   add(
@@ -1798,7 +2126,37 @@ function showRound() {
   add(tr, "i", "").style.width =
     ((r.i + Number(!!r.answer)) / r.items.length) * 100 + "%";
   const x = r.items[r.i];
-  add(d, "h2", x.q);
+  if (x.kind === 5) {
+    const [, title, person, goal] = Quest.stories[x.chapter];
+    const scenePanel = add(d, "div", "", "scenePanel");
+    const art = add(scenePanel, "div", "", "scene");
+    art.innerHTML = scene(x.chapter);
+    const caption = add(scenePanel, "div", "");
+    add(caption, "b", title);
+    add(caption, "p", goal);
+    const line = add(d, "div", "", "dialogue");
+    add(line, "small", person);
+    add(line, "h2", x.q);
+    listenTo(line, x.q);
+    if (!r.answer) {
+      const hint = add(d, "details", "", "storyHint");
+      add(hint, "summary", "Need a hint?");
+      add(hint, "p", x.hint);
+    }
+  } else add(d, "h2", x.q);
+  if (r.mode === 7 && r.i === 0)
+    add(
+      d,
+      "small",
+      "Get 3 of 5 right for a daily bonus of 25 XP. One bonus per day.",
+    );
+  if (r.combo >= 2)
+    add(
+      d,
+      "div",
+      r.combo + " in a row · +5 XP on your next correct answer",
+      "combo",
+    );
   const answered = !!r.answer;
   function answer(value) {
     if (r.answer || !value.trim()) return;
@@ -1807,6 +2165,7 @@ function showRound() {
         ? value.trim().toLowerCase() === x.a.toLowerCase()
         : value === x.a;
     const old = g.days[day()] || 0;
+    const previousLevel = Math.floor(g.xp / 100);
     g.tries++;
     r.combo = right ? r.combo + 1 : 0;
     let points = 0;
@@ -1829,10 +2188,16 @@ function showRound() {
       g.wins++;
       if (r.hits === 5) g.perfect++;
       if (!g.modes.includes(r.mode)) g.modes.push(r.mode);
+      r.bonus = roundBonus(r, g);
+      g.xp += r.bonus;
+      r.xp += r.bonus;
     }
+    if (Math.floor(g.xp / 100) > previousLevel)
+      r.answer.level = 1 + Math.floor(g.xp / 100);
     save();
     player();
     showRound();
+    if (right) celebrate(d, r.answer.level ? 22 : 8);
   }
   if (x.options) {
     x.options.forEach((v) => {
@@ -1921,7 +2286,12 @@ function showRound() {
           ? x.q.split("   ")[0].replace("___", x.a)
           : x.a,
     );
-    if (a.goal) add(box, "b", "Daily goal reached!");
+    if (a.goal) add(box, "h3", "Daily goal reached!");
+    if (a.level) add(box, "h3", "Level up! You reached level " + a.level + ".");
+    if (x.kind === 5)
+      add(box, "p", "Say it aloud, then try the next reply.", "muted");
+
+    if (x.kind === 5) memoryPractice(d, r, x);
     const last = r.i === r.items.length - 1;
     const nextBtn = add(
       d,
@@ -1950,6 +2320,53 @@ function showRound() {
         "h3",
         r.hits + " / " + r.items.length + " correct · +" + r.xp + " XP",
       );
+      if (r.mode === 5 || r.mode === 7) {
+        const starCount = Quest.stars(r.hits);
+        add(d, "div", "★".repeat(starCount) + "☆".repeat(3), "storyStars");
+        if (r.bonus)
+          add(
+            d,
+            "p",
+            "Includes +" +
+              r.bonus +
+              " XP for " +
+              (r.mode === 5 ? "new story stars." : "today’s challenge."),
+            "combo",
+          );
+        const pass = r.hits >= 3;
+        add(
+          d,
+          "p",
+          !pass
+            ? "Get at least 3 right to pass. Try the hints on your next attempt."
+            : r.mode === 7
+              ? "Daily challenge complete!"
+              : r.chapter === 4
+                ? "You completed all five stops!"
+                : "You unlocked the " +
+                  Quest.stories[r.chapter + 1][0] +
+                  " story.",
+          "space",
+        );
+        if (r.mode === 5) {
+          const recap = add(d, "details", "", "storyRecap");
+          add(recap, "summary", "Read the conversation");
+          for (const entry of r.items) {
+            add(recap, "p", entry.q);
+            add(recap, "b", entry.a);
+          }
+        }
+        const advance = pass && r.mode === 5 && r.chapter < 4;
+        add(
+          d,
+          "button",
+          advance ? "Next stop →" : "Play again",
+          "primary space",
+        ).onclick = () => start(r.mode, advance ? r.chapter + 1 : r.chapter);
+        add(d, "button", "Back to games").onclick = showHome;
+        if (pass) celebrate(d, 24);
+        return;
+      }
       add(
         d,
         "p",
@@ -1967,6 +2384,8 @@ function showRound() {
       add(d, "button", "Back to games").onclick = showHome;
     };
     nextBtn.focus({ preventScroll: true });
+    if (box.getBoundingClientRect().bottom > innerHeight)
+      box.scrollIntoView({ block: "nearest" });
   }
 }
 

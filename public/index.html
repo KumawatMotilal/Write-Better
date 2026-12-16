@@ -58,6 +58,7 @@
     </script>
 
     <link href="/style.css" rel="stylesheet" />
+    <script src="/quests.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body class="starting">
@@ -281,6 +282,24 @@
             </button>
           </div>
           <div id="meters" class="meters"></div>
+          <section id="city" hidden aria-labelledby="cityTitle">
+            <div class="row">
+              <div>
+                <div class="cityKicker">Conversation adventure</div>
+                <h2 id="cityTitle">
+                  City Stories <span id="cityScore"></span>
+                </h2>
+              </div>
+              <button id="daily" class="outline push">
+                Daily mix · +25 XP
+              </button>
+            </div>
+            <p class="muted">
+              Choose your reply. Get 3 out of 5 right to unlock the next stop.
+              Each new star earns 10 XP.
+            </p>
+            <div id="cityMap"></div>
+          </section>
           <div class="row">
             <h2>Choose a game</h2>
             <small class="push">Up to 5 questions · Free practice</small>

@@ -14,6 +14,7 @@ const endpoints = new Map([
 const assets = new Map([
   ["/", "text/html"],
   ["/app.js", "text/javascript"],
+  ["/quests.js", "text/javascript"],
   ["/style.css", "text/css"],
   ["/kumawat-motilal.png", "image/png"],
 ]);
