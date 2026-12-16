@@ -30,7 +30,16 @@ assets.set("/sitemap.xml", "application/xml");
 assets.set("/icon.svg", "image/svg+xml");
 assets.set("/googledb0b62db65979787.html", "text/plain");
 assets.set("/guide", "text/html");
-for (const name of ["play", "story", "write", "speak", "practice", "progress"])
+for (const name of [
+  "play",
+  "story",
+  "write",
+  "speak",
+  "practice",
+  "progress",
+  "signup",
+  "settings",
+])
   assets.set("/screens/" + name + ".png", "image/png");
 const port = Number(process.env.PORT || 3000);
 http

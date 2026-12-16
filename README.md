@@ -9,9 +9,10 @@ A writing coach and four English practice games. Play immediately as a guest, or
 
    | Name | Value |
    | --- | --- |
-   | SUPABASE_SECRET_KEY | A new Supabase secret key beginning with sb_secret_ from the same project. Used only for metering and the admin report. |
+   | SUPABASE_SECRET_KEY | A new Supabase secret key beginning with sb_secret_ from the same project. Used for metering, analytics and as a fallback encryption secret. |
+   | KEY_ENCRYPTION_SECRET | Recommended. Generate once with `openssl rand -hex 32` and keep private and stable. Without it the server derives keys from SUPABASE_SECRET_KEY (32+ characters). Changing the effective secret requires users to save their personal keys again. |
    | NVIDIA_API_KEY | A fresh NVIDIA Build key for shared checks. Revoke any key previously shared in chat. |
-   | ADMIN_USER_ID | Your verified account UUID from Supabase → Authentication → Users. Sign in once to create it. This is not an email address. |
+   | ADMIN_USER_ID | Sign in to the account you control. Open ★ → My account → Account ID and copy your own UUID. Never grant access based on the displayed email. Confirm email is off, so a confirmation timestamp alone proves no ownership. |
    | GUEST_DAILY_TOKENS | Optional. Defaults to 6000 per guest network. |
    | USER_DAILY_TOKENS | Optional. Defaults to 12000 per signed-in account. |
    | SITE_DAILY_TOKENS | Optional. Defaults to 100000 total shared tokens across all users. |
@@ -29,7 +30,7 @@ A transaction reserves an input estimate based on UTF-8 bytes, template overhead
 
 1. Create a project in [Supabase](https://supabase.com/dashboard). Open SQL Editor, paste [supabase/schema.sql](supabase/schema.sql) and run it. This creates the player table and its ownership policy. Leave row-level security enabled. Run the usage.sql migration above as well.
 2. In Supabase → Authentication → Sign In / Providers, enable Email and allow new signups. Turn off **Confirm email** to let new users enter immediately with their email and password. With confirmation disabled, Supabase accepts unverified addresses, so only assign ADMIN_USER_ID to your own existing, trusted UUID. Keep confirmation on if you need proof of email ownership. In that case use the default confirmation link template instead of any previous numeric code template.
-3. Set **Site URL** in Authentication → URL Configuration to your deployed HTTPS origin. In Authentication → Email Templates → Reset password, keep the default link using `{{ .ConfirmationURL }}`. Existing email-code users choose **Set or reset password** once and follow the link to create a password on the same account. Password sign-in itself sends no email. Configure [SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for recovery emails outside your Supabase team. Rate-limit POST /api/session on Vercel.
+3. Set **Site URL** in Authentication → URL Configuration to your deployed HTTPS origin. This build hides password recovery while SMTP is unavailable. Existing code-only users and previously unconfirmed accounts need separate recovery after email delivery is configured. Disabling confirmation does not establish ownership of any email address. Register your own account before sharing publicly.
 
 4. Copy the project URL and publishable key from the project’s Connect dialog or API settings. Never use a privileged secret as the publishable key.
 
@@ -84,7 +85,7 @@ In the older app, open Progress → Export progress. Sign in to the deployed app
 
 - Each account has one row keyed by the authenticated user ID. The API uses that user's access token, and the database checks ownership. Revision checks protect against stale saves. If a second tab reports a conflict, export any changes you want to keep before reloading.
 - Signed-in game progress syncs automatically. Writing history is off by default. When enabled, up to 100 checks and coach notes sync. If a save exceeds 2.5 MB, export your history and disable it in AI settings. Reset progress clears the game and writing records, leaving the login account intact.
-- Players may optionally use a personal NVIDIA or OpenAI key. Keys stay in tab memory and clear on reload. NVIDIA requests go through the Vercel function. OpenAI requests go directly to OpenAI. Avoid entering sensitive text. Basic games need no AI key.
+- Players may optionally use a personal NVIDIA or OpenAI key. Tab keys use sessionStorage scoped by account and survive reloads. Signed-in players can opt into one encrypted account key in Supabase Auth user metadata, separate from progress exports. The server uses AES-256-GCM with a per-user derived key and provider binding. Saved requests and NVIDIA requests go via the server. Tab-only OpenAI requests go directly to OpenAI. Use Clear my key to remove a saved credential. Revoke compromised keys at the provider.
 - If a recovery link opens the wrong site, check the Supabase Site URL. If sign-in works but saving fails, check the schema, Data API access to public.quest_players, and that both variables belong to the same Supabase project.
 - The API tests mock upstream responses. Production mail delivery, database connectivity and AI access require your configured services.
 
@@ -92,7 +93,7 @@ In the older app, open Progress → Export progress. Sign in to the deployed app
 
 ## Search indexing after deployment
 
-1. Check that https://writebetter-nu.vercel.app/sitemap.xml lists the homepage and all three exercises. Each public URL should return HTTP 200 without a login. The explicit Vercel rewrites keep the exercise URLs short while serving the Google verification file directly.
+1. Check that https://writebetter-nu.vercel.app/sitemap.xml lists the homepage and all three exercises. Each public URL should return HTTP 200 without a login. Keep Vercel clean URLs enabled.
 2. Add https://writebetter-nu.vercel.app/ as a URL-prefix property in [Google Search Console](https://search.google.com/search-console/). If verification is needed, choose the HTML file method and deploy the supplied verification file unchanged under public/. Leave it there.
 3. Submit sitemap.xml in Sitemaps. Inspect the homepage and practice URLs with URL Inspection. Use the Performance report to see impressions, clicks and queries as Google collects data.
 4. If you move to a custom domain, update canonical links, Open Graph URLs, JSON-LD, sitemap.xml, robots.txt and tests/seo.test.js together. Redirect the old public URLs to their new equivalents.

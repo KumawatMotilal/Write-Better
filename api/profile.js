@@ -1,3 +1,4 @@
+import { writeKey, keyInfo } from "../lib/vault.js";
 import { isAdmin } from "../lib/usage.js";
 import { guard, json, identify, supabase } from "../lib/session.js";
 
@@ -23,14 +24,22 @@ export default {
         return reply({
           id: user.id,
           email: user.email,
+          name:
+            typeof user.user_metadata?.display_name === "string"
+              ? user.user_metadata.display_name.trim().slice(0, 22)
+              : "",
+          ...keyInfo(user),
           admin: isAdmin(user),
           revision: row?.revision || 0,
           player: row?.player || null,
         });
       }
-      const { id, revision, player } = await req.json();
+      const body = await req.json();
+      const { id, revision, player } = body;
       if (id !== user.id)
         return reply({ error: "Account changed. Reload this tab." }, 409);
+      if (["storeKey", "deleteKey"].includes(body.action))
+        return await writeKey(auth, body, reply);
       if (
         !Number.isSafeInteger(revision) ||
         revision < 0 ||

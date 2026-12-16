@@ -9,7 +9,7 @@ export default {
     const blocked = guard(req, ["POST"]);
     if (blocked) return blocked;
     try {
-      const { action, email, password, recoveryToken } = await req.json();
+      const { action, name, email, password, recoveryToken } = await req.json();
       if (action === "logout") {
         try {
           const session = await identify(req);
@@ -76,11 +76,21 @@ export default {
         return json({ ok: true }, 200, cookies(req, null));
       }
       const signup = action === "signup";
+      if (
+        signup &&
+        (typeof name !== "string" ||
+          !name.trim() ||
+          name.length > 22 ||
+          /[\x00-\x1f]/.test(name))
+      )
+        return invalid("Enter your name (up to 22 characters).");
       const result = await supabase(
         signup ? "/auth/v1/signup" : "/auth/v1/token?grant_type=password",
         null,
         "POST",
-        { email, password },
+        signup
+          ? { email, password, data: { display_name: name.trim() } }
+          : { email, password },
       );
       if (result.status === 429) return limited();
       if (!result.ok) {
@@ -93,8 +103,8 @@ export default {
           );
         return invalid(
           signup
-            ? "Could not create the account. If you already have one, sign in or set a password."
-            : "Incorrect email or password. If you previously used email codes, choose Set or reset password.",
+            ? "Could not create the account. If you already have one, sign in."
+            : "Incorrect email or password.",
         );
       }
       const session = await result.json();

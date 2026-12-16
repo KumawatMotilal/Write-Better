@@ -1590,3 +1590,99 @@ details[open] {
     font-size: 12px;
   }
 }
+
+.coachHero {
+  background:
+    radial-gradient(circle at 7% 85%, #1e6558, transparent 41%), #103933;
+  box-shadow: 0 7px 0 #c7e4d4;
+  padding: 26px 32px;
+}
+.coachHero svg {
+  filter: drop-shadow(0 6px 0 #032d2666);
+}
+.coachHero .row {
+  gap: 16px;
+}
+#didiHello {
+  color: #ffda8d;
+  font-size: 1.26rem;
+  font-weight: 650;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+#talk .talkBody {
+  max-width: 800px;
+  margin: 32px auto;
+}
+#talkKey {
+  width: 100%;
+  background: #fff2d7;
+  color: #754419;
+  border-color: #f4cf86;
+  margin-bottom: 16px;
+}
+#talkLog {
+  padding: 0 2px;
+}
+.talkCoach {
+  background: #e2f3eb;
+  border: 1px solid #c8e7d9;
+}
+.talkCoach small {
+  color: #006957;
+  font-weight: bold;
+}
+#talk .composer {
+  box-shadow: 0 6px 20px #0b443808;
+}
+#keyMessage {
+  color: #a32d16;
+}
+#keyState,
+#myId {
+  background: #e9f6f0;
+  color: #164539;
+  padding: 12px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+}
+#myId summary {
+  cursor: pointer;
+}
+#modal small,
+#storeLabel {
+  line-height: 1.55;
+}
+#storeLabel {
+  margin-bottom: 12px;
+}
+#modal a {
+  font-weight: 600;
+}
+#signupName {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .coachHero {
+    padding: 18px;
+  }
+  .coachHero h1 {
+    font-size: 30px;
+  }
+  #didiHello {
+    font-size: 1.06rem;
+  }
+  .coachHero .row {
+    gap: 9px;
+  }
+  #talk .talkBody {
+    margin-top: 20px;
+  }
+  #talk .talkBody > .row {
+    gap: 8px;
+  }
+  #talk .talkBody label[for="topic"] {
+    width: 100%;
+  }
+}

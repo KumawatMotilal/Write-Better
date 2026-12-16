@@ -133,6 +133,18 @@
         <p class="muted" id="authHint">
           Sign in to sync your progress across devices.
         </p>
+        <div id="nameField" hidden>
+          <label for="signupName">Your name</label
+          ><input
+            id="signupName"
+            class="answer"
+            placeholder="What should Didi call you?"
+            autocomplete="given-name"
+            maxlength="22"
+            required
+            disabled
+          />
+        </div>
         <div id="emailField">
           <label for="email">Email address</label
           ><input
@@ -161,7 +173,7 @@
             </button>
           </div>
         </div>
-        <button type="button" id="recover" class="link">
+        <button type="button" id="recover" hidden class="link">
           Set or reset password
         </button>
         <button id="authSubmit" class="primary" type="submit">Sign in →</button>
@@ -194,7 +206,7 @@
         ><button>Progress</button><button>Play</button><button>Speak</button>
       </nav>
       <a class="guideLink" href="/guide">User guide</a
-      ><button id="player">My player</button
+      ><button id="player" title="My account">My account</button
       ><button class="outline" id="settings">
         <span class="dot" id="indicator"></span
         ><span id="keyLabel">AI settings</span>
@@ -274,9 +286,9 @@
           <div>
             <div class="eyebrow">Speaking practice · English + हिन्दी</div>
             <h1 id="talkTitle">Talk to Bindi Didi</h1>
+            <p id="didiHello" lang="hi"></p>
             <p>
-              Answer in English. I’ll explain mistakes in Hindi and help you say
-              it again.
+              Reply in English. Get a Hindi tip, then repeat the fix for +5 XP.
             </p>
             <div class="row space">
               <label
@@ -294,6 +306,9 @@
           </div>
         </div>
         <div class="talkBody">
+          <button id="talkKey" class="outline" hidden>
+            Connect AI to get replies →
+          </button>
           <div class="row">
             <label for="topic">Conversation</label
             ><select id="topic">
@@ -478,10 +493,21 @@
       <dialog id="account">
         <form id="playerForm">
           <div class="row">
-            <h2>My player</h2>
+            <h2>My account</h2>
             <button type="button" id="leave" class="push">Close</button>
           </div>
           <p id="accountEmail"></p>
+          <details id="myId" hidden>
+            <summary>Account ID</summary>
+            <code id="uid"></code>
+          </details>
+          <div class="row space">
+            <button type="button" id="accountAI" class="outline">
+              Manage AI key</button
+            ><button type="button" hidden id="accountAdmin" class="outline">
+              Admin analytics
+            </button>
+          </div>
           <label for="nickname">Display name</label
           ><input id="nickname" class="answer" maxlength="22" required /><label
             for="goal"
@@ -495,8 +521,8 @@
           <p class="space muted" id="saveInfo"></p>
           <p class="space">
             <small
-              >Manage writing history in AI settings. API keys stay in
-              memory.</small
+              >Manage your key and optional writing history in AI
+              settings.</small
             >
           </p>
           <button class="primary space">Save player</button>
@@ -598,7 +624,8 @@
         <div id="feedback" class="card space" hidden></div>
         <footer>
           <span id="privacy"
-            >Checks send your text to NVIDIA. Your key stays in memory.</span
+            >Checks send your text to NVIDIA. Manage your key in AI
+            settings.</span
           ><kbd>Ctrl + Enter to check</kbd>
         </footer>
       </section>
@@ -637,9 +664,9 @@
         </select>
       </div>
       <p id="nv" class="space muted">
-        Leave the key blank to use the shared daily allowance. Guest limits are
-        shared by network. Tokens renew at midnight in India. To use your own
-        allowance, enter a
+        Clear your personal key to use the shared daily allowance. Guest limits
+        are shared by network. Tokens renew at midnight in India. To use your
+        own allowance, enter a
         <a
           href="https://build.nvidia.com/"
           target="_blank"
@@ -664,12 +691,22 @@
         <input
           type="password"
           id="key"
+          maxlength="512"
           autocomplete="off"
           placeholder="Paste your key here"
         /><small
-          >Used only in this tab until reload. NVIDIA requests pass through this
-          app’s server. OpenAI requests go directly to OpenAI. Your key is never
-          saved.</small
+          >A tab key survives reloads in this tab. Use a private device. NVIDIA
+          and saved account requests pass through our server. Tab-only OpenAI
+          requests go directly to OpenAI.</small
+        >
+        <p class="space" id="keyState"></p>
+        <label id="storeLabel" hidden
+          ><input type="checkbox" id="storeKey" /> Save this key encrypted to my
+          account across devices</label
+        >
+        <p id="keyMessage" role="alert"></p>
+        <a href="/guide#nvidia" target="_blank" rel="noopener"
+          >How to get an NVIDIA key ↗</a
         >
         <p class="space">
           <label

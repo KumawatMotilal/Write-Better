@@ -1,3 +1,4 @@
+import { savedKey } from "../lib/vault.js";
 import { guard, identify, json } from "../lib/session.js";
 import { budget, sharedEnabled, sharedPrompt } from "../lib/usage.js";
 const models = [
@@ -23,7 +24,59 @@ export default {
     }
     try {
       auth = await identify(req);
-      const personal = req.headers.has("authorization");
+      const owner = req.headers.get("x-account-key");
+      let saved;
+      if (owner) {
+        if (!auth || auth.user.id !== owner)
+          return reply({ error: "Account changed. Reload this tab." }, 409);
+        saved = savedKey(auth.user);
+        if (!saved || saved.provider !== req.headers.get("x-provider"))
+          return reply(
+            { error: "Saved key changed. Reload AI settings." },
+            409,
+          );
+        if (saved.provider === "OpenAI") {
+          const { instructions, input, text } = await req.json();
+          if (
+            typeof input !== "string" ||
+            typeof instructions !== "string" ||
+            text?.format?.type !== "json_schema" ||
+            JSON.stringify({ instructions, input, text }).length > 100000
+          )
+            return reply({}, 400);
+          const upstream = await fetch("https://api.openai.com/v1/responses", {
+            method: "POST",
+            redirect: "error",
+            signal: AbortSignal.any([req.signal, AbortSignal.timeout(70000)]),
+            headers: {
+              authorization: "Bearer " + saved.key,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: "gpt-5.4-mini",
+              store: false,
+              instructions,
+              input,
+              text: { format: text.format },
+            }),
+          });
+          const result = await upstream.json();
+          return upstream.ok
+            ? reply({ output: result.output, status: result.status })
+            : reply(
+                {
+                  error: {
+                    code:
+                      result.error?.code === "insufficient_quota"
+                        ? "insufficient_quota"
+                        : "failed",
+                  },
+                },
+                upstream.status,
+              );
+        }
+      }
+      const personal = !!saved || req.headers.has("authorization");
       if (req.method === "GET") {
         if (!sharedEnabled()) return reply({ enabled: false });
         const { remaining, limit, resetAt } = await budget(req, auth?.user)();
@@ -38,7 +91,9 @@ export default {
           503,
         );
       const authorization = personal
-        ? req.headers.get("authorization")
+        ? saved
+          ? "Bearer " + saved.key
+          : req.headers.get("authorization")
         : "Bearer " + process.env.NVIDIA_API_KEY;
       if (!/^Bearer nvapi-[\w-]+$/.test(authorization)) return reply({}, 401);
       const body = await req.json();
