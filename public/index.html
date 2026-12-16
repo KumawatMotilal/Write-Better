@@ -59,6 +59,7 @@
 
     <link href="/style.css" rel="stylesheet" />
     <script src="/quests.js" defer></script>
+    <script src="/speak.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body class="starting">
@@ -190,7 +191,7 @@
       </div>
       <nav id="nav">
         <button class="active">Write</button><button>Practice</button
-        ><button>Progress</button><button>Play</button>
+        ><button>Progress</button><button>Play</button><button>Speak</button>
       </nav>
       <button id="player">My player</button
       ><button class="outline" id="settings">
@@ -207,6 +208,123 @@
         </button>
         <div class="row" id="savebar" role="status">Loading your player…</div>
       </div>
+      <section id="talk" hidden aria-labelledby="talkTitle">
+        <div class="coachHero">
+          <svg
+            viewBox="0 0 164 164"
+            width="148"
+            height="148"
+            role="img"
+            aria-label="Bindi Didi, your smiling coach"
+          >
+            <circle cx="82" cy="82" r="80" fill="#ffe193" />
+            <path d="M13 159q12-47 69-47t69 47" fill="#d95741" />
+            <circle cx="105" cy="31" r="26" fill="#362238" />
+            <path d="M28 114Q7 17 80 18t59 99l-26 12H49Z" fill="#38223b" />
+            <rect
+              x="69"
+              y="101"
+              width="27"
+              height="34"
+              rx="13"
+              fill="#b96749"
+            />
+            <g fill="#e19465">
+              <circle cx="37" cy="81" r="10" />
+              <circle cx="128" cy="81" r="10" />
+              <rect x="38" y="34" width="89" height="86" rx="41" />
+            </g>
+            <path
+              d="M34 68Q72 55 78 35q6 22 52 30Q130 24 80 24T34 68"
+              fill="#38223b"
+            />
+            <circle cx="82" cy="59" r="4" fill="#ac2933" />
+            <path
+              d="M50 66q9-7 18-2m28 0q11-7 18 0M80 79l-3 10 6 1"
+              stroke="#573035"
+              fill="none"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+            <g fill="#38223b">
+              <circle cx="61" cy="78" r="4" />
+              <circle cx="103" cy="78" r="4" />
+            </g>
+            <path d="M67 97q15 4 31-2-12 24-31 2" fill="#87263a" />
+            <path d="M71 98q11 2 23-1-9 8-23 1" fill="white" />
+            <g fill="none" stroke="#173e39" stroke-width="3">
+              <circle cx="60" cy="79" r="16" />
+              <circle cx="104" cy="79" r="16" />
+              <path d="M76 79q6-6 12 0" />
+            </g>
+            <path
+              d="M37 85V69a45 45 0 0 1 90 0v18q0 22-24 22"
+              stroke="#126956"
+              stroke-width="6"
+              fill="none"
+            />
+            <g fill="#14483c">
+              <rect x="27" y="67" width="14" height="26" rx="6" />
+              <rect x="123" y="67" width="14" height="26" rx="6" />
+              <rect x="94" y="105" width="13" height="8" rx="4" />
+            </g>
+            <path d="M39 127q25 24 82 32H75q-28-8-45-21" fill="#ffc45a" />
+          </svg>
+          <div>
+            <div class="eyebrow">Speaking practice · English + हिन्दी</div>
+            <h1 id="talkTitle">Talk to Bindi Didi</h1>
+            <p>
+              Answer in English. I’ll explain mistakes in Hindi and help you say
+              it again.
+            </p>
+            <div class="row space">
+              <label
+                >Style
+                <select id="roast">
+                  <option value="gentle">Friendly</option>
+                  <option value="fun" selected>Funny</option>
+                  <option value="hot">Full roast 🌶️</option>
+                </select></label
+              ><label
+                ><input type="checkbox" checked id="readAloud" /> Read
+                aloud</label
+              ><button id="hush">Stop voice</button>
+            </div>
+          </div>
+        </div>
+        <div class="talkBody">
+          <div class="row">
+            <label for="topic">Conversation</label
+            ><select id="topic">
+              <option>Daily life</option>
+              <option>Job interview</option>
+              <option>At work</option>
+              <option>Travel</option>
+              <option>Free chat</option></select
+            ><button id="newTalk" class="outline push">Start over</button>
+          </div>
+          <div id="talkLog" aria-live="polite"></div>
+          <div class="card composer">
+            <label for="transcript"><b>Your turn</b></label
+            ><textarea
+              rows="2"
+              maxlength="500"
+              id="transcript"
+              placeholder="Tap the mic or type a reply…"
+            ></textarea>
+            <div class="row">
+              <button id="mic" class="outline">🎙 Speak</button
+              ><button id="sendTalk" class="primary push">Send reply →</button>
+            </div>
+            <p id="micStatus" role="status"></p>
+            <small id="voiceInfo"
+              >Review the transcript before sending. Your browser may process
+              audio online. Your AI provider gets the last few text turns when
+              you send. Chats stay in this tab. AI checks use tokens.</small
+            >
+          </div>
+        </div>
+      </section>
       <section id="game">
         <div id="home">
           <div class="hero">

@@ -777,12 +777,15 @@ function lesson() {
 function go(p, n = level) {
   if (busy) return;
   drafts[page === 1 ? level : 0] = $("draft").value;
+  if (page === 4) Speak.leave();
   page = p;
+  $("talk").hidden = p !== 4;
+  if (p === 4) Speak.open();
   level = n;
   $("practicePrompt").hidden = true;
   player();
   $("game").hidden = p !== 3;
-  $("heading").hidden = $("intro").hidden = p === 3;
+  $("heading").hidden = $("intro").hidden = p >= 3;
   activate("nav", p);
   $("heading").innerHTML = [
     "Write with <em>confidence.</em>",
@@ -952,7 +955,7 @@ function loading(on) {
     ? "Looking at spelling, grammar, and meaning."
     : "You’ll see the changes explained in simple English.";
 }
-async function request(instructions, input, format) {
+async function request(instructions, input, format, task = "") {
   controller = new AbortController();
   const timer = setTimeout(() => controller.abort("timeout"), 90000);
   try {
@@ -975,7 +978,7 @@ async function request(instructions, input, format) {
           key
             ? { prompt }
             : {
-                task: format === schema ? "write" : "coach",
+                task: task || (format === schema ? "write" : "coach"),
                 input,
                 style: page === 0 ? tones[style].textContent : "Fix only",
                 lesson: page === 1 ? L[level - 1].t : "",
@@ -1024,7 +1027,9 @@ async function request(instructions, input, format) {
                   (k) => typeof m[k] === "string",
                 ),
               )
-            : typeof r.plan !== "string"
+            : task === "speak"
+              ? typeof r.reply !== "string"
+              : typeof r.plan !== "string"
         )
           throw Error();
         r.usedModel = model;
@@ -2390,4 +2395,5 @@ function showRound() {
 }
 
 $("quota").onclick = settings;
+Speak.init();
 boot();

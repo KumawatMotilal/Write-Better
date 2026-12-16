@@ -13,6 +13,7 @@ const endpoints = new Map([
 ]);
 const assets = new Map([
   ["/", "text/html"],
+  ["/speak.js", "text/javascript"],
   ["/app.js", "text/javascript"],
   ["/quests.js", "text/javascript"],
   ["/style.css", "text/css"],
