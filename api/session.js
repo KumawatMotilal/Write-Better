@@ -9,7 +9,8 @@ export default {
     const blocked = guard(req, ["POST"]);
     if (blocked) return blocked;
     try {
-      const { action, name, email, password, recoveryToken } = await req.json();
+      const { action, name, email, password, recoveryToken, newPassword } =
+        await req.json();
       if (action === "logout") {
         try {
           const session = await identify(req);
@@ -107,7 +108,54 @@ export default {
             : "Incorrect email or password.",
         );
       }
-      const session = await result.json();
+      let session = await result.json();
+      if (
+        action === "login" &&
+        session.access_token &&
+        session.user?.app_metadata?.write_better_admin === "pending"
+      ) {
+        if (!newPassword) return json({ changeRequired: true });
+        if (
+          typeof newPassword !== "string" ||
+          newPassword.length < 12 ||
+          newPassword.length > 256 ||
+          newPassword === password
+        )
+          return invalid(
+            "Choose a different password with at least 12 characters.",
+          );
+        const secret = process.env.SUPABASE_SECRET_KEY;
+        if (!secret?.startsWith("sb_secret_"))
+          return invalid("Set SUPABASE_SECRET_KEY on the server first.");
+        const update = await fetch(
+          process.env.SUPABASE_URL.replace(/\/$/, "") +
+            "/auth/v1/admin/users/" +
+            encodeURIComponent(session.user.id),
+          {
+            method: "PUT",
+            redirect: "error",
+            signal: AbortSignal.timeout(12000),
+            headers: { apikey: secret, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              password: newPassword,
+              app_metadata: { write_better_admin: "active" },
+            }),
+          },
+        );
+        if (!update.ok)
+          return invalid(
+            "Password change failed. Check Supabase settings and password rules.",
+          );
+        const next = await supabase(
+          "/auth/v1/token?grant_type=password",
+          null,
+          "POST",
+          { email, password: newPassword },
+        );
+        if (!next.ok)
+          return invalid("Password updated. Sign in with your new password.");
+        session = await next.json();
+      }
       if (signup && !session.access_token)
         return json({ confirmationRequired: true });
       if (!session.access_token || !session.refresh_token) throw Error();

@@ -2,6 +2,18 @@
 
 A writing coach and four English practice games. Play immediately as a guest, or sign in with an email address and password for cloud saves. It includes the ten lessons, XP, badges, saved rounds, daily goals and optional writing history.
 
+## Create a separate administrator
+
+Deploy the code with SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY set on Vercel. Run supabase/schema.sql, supabase/usage.sql and supabase/analytics.sql in order if the tables are missing. Run the last file for the new analytics field.
+
+Use Node 24. Run **npm run admin:create** with the project URL and secret key in .env.local, or run **scripts/create-admin.ps1** in PowerShell for hidden secret entry. Each run creates one new account and prints a generated username and password once. The example.com address is a login identifier with no mailbox. Store the login in your password manager. Avoid running again unless you need another account.
+
+Open [admin sign-in](https://writebetter-nu.vercel.app/#admin) in a signed-out tab. Enter the temporary login, then choose a new password of at least 12 characters. The server grants dashboard access using protected Supabase app metadata after password change. Existing ADMIN_USER_ID access continues. To revoke an additional administrator, delete that dedicated account in Supabase Authentication after confirming its ID.
+
+## Count visits with GA4
+
+In Admin analytics paste your web stream measurement ID (G-…) and save. Clear it and save to disable tracking for new visits. The database setting takes precedence over the optional GA4_MEASUREMENT_ID environment variable. Allow one minute for caching. Check Google Analytics Realtime on a normal visit after opting in. The dashboard counts registered accounts separately from visitors. Only opted-in visitors are counted. Disable enhanced measurement in the Google stream to avoid automatic form and link events. The site emits page views and section_open events with section_name. Register section_name as an event-scoped custom dimension to break down activity. Admin links, query strings and authentication callbacks skip GA loading.
+
 ## Signed in but cloud sync is paused
 
 Run [supabase/schema.sql](supabase/schema.sql) in the SQL Editor of the project matching SUPABASE_URL. It creates the progress table if missing, restores per-user permissions and reloads the API schema. Check that the Data API exposes the public schema and that the Vercel publishable key belongs to this project. Retry sync. A failed read keeps the verified account active with a separate browser save. An empty account receives that save on reconnection. Existing cloud progress always wins and the browser copy can be downloaded for manual import. Export before clearing site data.

@@ -205,6 +205,8 @@ for (const field of ["access_token", "refresh_token"])
 
 function changeAuth(mode, message = "") {
   authMode = mode;
+  $("rotateField").hidden = $("newAdminPassword").disabled = true;
+  $("newAdminPassword").value = "";
   const signup = mode === "signup",
     reset = mode === "reset",
     recover = mode === "recover";
@@ -260,6 +262,8 @@ $("reveal").onclick = () => {
 };
 async function session(action) {
   const payload = { action };
+  if (action === "login" && !$("newAdminPassword").disabled)
+    payload.newPassword = $("newAdminPassword").value;
   if (action === "signup") payload.name = $("signupName").value.trim();
   if (action !== "logout") {
     if (action !== "reset") payload.email = $("email").value.trim();
@@ -282,6 +286,14 @@ $("authForm").onsubmit = async (e) => {
   $("authMessage").textContent = "Please wait…";
   try {
     const result = await session(authMode);
+    if (result.changeRequired) {
+      $("rotateField").hidden = $("newAdminPassword").disabled = false;
+      $("authMessage").textContent =
+        "Set a new password with at least 12 characters to unlock admin access.";
+      $("authSubmit").textContent = "Change password and sign in";
+      $("newAdminPassword").focus();
+      return;
+    }
     if (authMode === "recover")
       changeAuth(
         "login",
@@ -301,7 +313,8 @@ $("authForm").onsubmit = async (e) => {
     else {
       $("password").value = "";
       clearTab();
-      location.replace("/");
+      if (location.hash !== "#admin") history.replaceState(null, "", "/");
+      location.reload();
     }
   } catch (e) {
     $("authMessage").textContent = e.message;
@@ -317,7 +330,8 @@ $("logOut").onclick = async () => {
     await session("logout");
     clearTab();
     key = "";
-    location.replace("/");
+    history.replaceState(null, "", "/");
+    location.reload();
   } catch {
     $("logOut").disabled = false;
     $("accountMsg").textContent = "Could not sign out. Please retry.";
@@ -474,6 +488,7 @@ $("signIn").onclick = () => {
   showLogin();
 };
 $("guestBtn").onclick = () => {
+  if (location.hash === "#admin") history.replaceState(null, "", "/");
   changeAuth("login");
   recoveryToken = null;
   if (!loaded) return startPlayer(null);
@@ -651,12 +666,64 @@ async function startPlayer(cloud) {
     start(requestedMode);
   }
   updateAI();
+  if (location.hash === "#admin") {
+    if (guest) {
+      changeAuth("login");
+      showLogin();
+      $("authTitle").textContent = "Admin sign in";
+    } else if (cloud.admin) $("adminBtn").click();
+    else {
+      $("player").click();
+      $("accountMsg").textContent =
+        "Sign out and use your administrator account.";
+    }
+  }
 }
 let adminPage = 0;
 $("adminBtn").onclick = () => {
   $("dashboard").showModal();
+  loadAnalytics();
   adminPage = 0;
   report();
+};
+async function loadAnalytics() {
+  $("gaId").disabled = $("gaSave").disabled = true;
+  $("gaStatus").textContent = "Loading…";
+  try {
+    const r = await fetch("/api/analytics", { cache: "no-store" });
+    if (!r.ok) throw Error();
+    $("gaId").value = (await r.json()).id || "";
+    $("gaStatus").textContent = $("gaId").value
+      ? "Connected to " + $("gaId").value
+      : "Tracking is off.";
+    $("gaId").disabled = $("gaSave").disabled = false;
+  } catch {
+    $("gaStatus").textContent = "Could not load settings. Reopen to retry.";
+  }
+}
+$("gaForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("gaSave").disabled = true;
+  try {
+    const r = await fetch("/api/admin", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        action: "analytics",
+        id: $("gaId").value.trim().toUpperCase(),
+      }),
+    });
+    const body = await r.json();
+    if (!r.ok) throw Error(body.error || "Unable to save settings.");
+    $("gaId").value = body.id;
+    $("gaStatus").textContent = body.id
+      ? "Saved. Check Realtime in Google Analytics after accepting analytics on a fresh visit."
+      : "Tracking turned off.";
+  } catch (e) {
+    $("gaStatus").textContent = e.message;
+  } finally {
+    $("gaSave").disabled = false;
+  }
 };
 $("dismissAdmin").onclick = () => $("dashboard").close();
 $("findUsers").onsubmit = (e) => {
@@ -673,7 +740,9 @@ $("newer").onclick = () => {
   report();
 };
 async function report() {
-  const controls = $("dashboard").querySelectorAll("button:not(#dismissAdmin)");
+  const controls = $("dashboard").querySelectorAll(
+    "button:not(#dismissAdmin):not(#gaSave)",
+  );
   controls.forEach((b) => (b.disabled = true));
   $("accounts").replaceChildren();
   $("metrics").replaceChildren();
@@ -967,6 +1036,12 @@ function lesson() {
 }
 function go(p, n = level) {
   if (busy) return;
+  if (page !== p)
+    document.dispatchEvent(
+      new CustomEvent("wb-section", {
+        detail: ["write", "practice", "progress", "play", "speak"][p],
+      }),
+    );
   drafts[page === 1 ? level : 0] = $("draft").value;
   if (page === 4) Speak.leave();
   page = p;

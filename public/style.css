@@ -1686,3 +1686,41 @@ details[open] {
     width: 100%;
   }
 }
+
+.usageChoice {
+  margin: 12px auto 22px;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  color: #163f38;
+  font-size: 14px;
+}
+.usageChoice:has(span) {
+  position: fixed;
+  z-index: 99;
+  inset: auto 12px 0;
+  max-width: 820px;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 5px 30px #163f3833;
+  border: 1px solid #bcdace;
+}
+.usageChoice button {
+  background: #e2f3eb;
+  color: #164539;
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+#gaForm {
+  margin: 15px 0;
+}
+#gaId {
+  flex: 1;
+  min-width: 150px;
+}
+#newAdminPassword {
+  width: 100%;
+}

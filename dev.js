@@ -1,3 +1,4 @@
+import analytics from "./api/analytics.js";
 import admin from "./api/admin.js";
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -7,6 +8,7 @@ import nvidia from "./api/nvidia.js";
 
 const endpoints = new Map([
   ["/api/admin", admin],
+  ["/api/analytics", analytics],
   ["/api/session", session],
   ["/api/profile", profile],
   ["/api/nvidia", nvidia],
@@ -15,6 +17,7 @@ const assets = new Map([
   ["/", "text/html"],
   ["/speak.js", "text/javascript"],
   ["/app.js", "text/javascript"],
+  ["/analytics.js", "text/javascript"],
   ["/quests.js", "text/javascript"],
   ["/style.css", "text/css"],
   ["/kumawat-motilal.png", "image/png"],

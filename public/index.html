@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script src="/analytics.js" defer></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Free English Games & Writing Practice | Write Better</title>
@@ -172,6 +173,19 @@
               Show
             </button>
           </div>
+        </div>
+        <div id="rotateField" hidden>
+          <label for="newAdminPassword">New admin password</label
+          ><input
+            id="newAdminPassword"
+            class="answer"
+            type="password"
+            minlength="12"
+            maxlength="256"
+            autocomplete="new-password"
+            required
+            disabled
+          />
         </div>
         <button type="button" id="recover" hidden class="link">
           Set or reset password
@@ -744,6 +758,32 @@
         Usage today · Resets at midnight IST · Guest networks are estimates, not
         individual people.
       </p>
+      <form id="gaForm" class="coachbox space">
+        <label for="gaId"><b>Google Analytics 4</b></label>
+        <div class="row">
+          <input
+            id="gaId"
+            class="answer"
+            placeholder="G-XXXXXXXXXX"
+            maxlength="18"
+            autocomplete="off"
+            disabled
+          /><button class="primary" id="gaSave" disabled>Save ID</button>
+        </div>
+        <p>
+          <small
+            >Clear the field and save to turn off tracking. Changes can take a
+            minute.</small
+          >
+        </p>
+        <a
+          href="https://analytics.google.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >View visitors in Google Analytics ↗</a
+        >
+        <p id="gaStatus" role="status"></p>
+      </form>
       <div id="metrics"></div>
       <form id="findUsers" class="row">
         <input
